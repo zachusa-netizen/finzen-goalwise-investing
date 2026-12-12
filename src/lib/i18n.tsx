@@ -159,6 +159,107 @@ const DICT = {
     "இந்தியா முழுவதும் · 9+ நாடுகளில் NRI",
     "पूरे भारत में · 9+ देशों में NRI",
   ],
+  "about.title": [
+    "A lifelong financial partner for your family's goals",
+    "உங்கள் குடும்பத்தின் இலக்குகளுக்கு வாழ்நாள் நிதித் துணை",
+    "आपके परिवार के लक्ष्यों के लिए जीवन भर का वित्तीय साथी",
+  ],
+  "about.intro": [
+    "Finzen helps families invest in mutual funds patiently, with clear information and steady support.",
+    "தெளிவான தகவலுடனும் தொடர்ந்த ஆதரவுடனும், பொறுமையாக மியூச்சுவல் ஃபண்டில் முதலீடு செய்ய Finzen குடும்பங்களுக்கு உதவுகிறது.",
+    "Finzen परिवारों को साफ़ जानकारी और लगातार सहयोग के साथ धैर्य से म्यूचुअल फंड में निवेश करने में मदद करता है।",
+  ],
+  "about.mission": [
+    "Mission, values and philosophy",
+    "எங்கள் நோக்கம், மதிப்புகள், அணுகுமுறை",
+    "हमारा मिशन, मूल्य और सोच",
+  ],
+  "about.v1.t": ["Long-term", "நீண்ட காலம்", "लंबी अवधि"],
+  "about.v1.d": [
+    "Goals take years. We help you stay the course through market ups and downs.",
+    "இலக்குகள் அடைய வருடங்கள் ஆகும். சந்தை ஏற்ற இறக்கங்களிலும் நீங்கள் பாதையில் நிலைத்திருக்க உதவுகிறோம்.",
+    "लक्ष्य पूरे होने में सालों लगते हैं। बाज़ार के उतार-चढ़ाव में हम आपको अपने रास्ते पर टिके रहने में मदद करते हैं।",
+  ],
+  "about.v2.t": ["Goal-based", "இலக்கை அடிப்படையாகக் கொண்டது", "लक्ष्य-आधारित"],
+  "about.v2.d": [
+    "Every rupee has a purpose and a date. We help you map investments to goals.",
+    "ஒவ்வொரு ரூபாய்க்கும் ஒரு நோக்கமும் தேதியும் உண்டு. முதலீடுகளை இலக்குகளுடன் இணைக்க உதவுகிறோம்.",
+    "हर रुपये का एक मकसद और तारीख होती है। हम निवेश को लक्ष्यों से जोड़ने में मदद करते हैं।",
+  ],
+  "about.v3.t": ["Discipline", "ஒழுக்கம்", "अनुशासन"],
+  "about.v3.d": [
+    "Regular investing and periodic reviews matter more than timing the market.",
+    "சந்தையின் நேரத்தைக் கணிப்பதை விட, தொடர்ந்து முதலீடு செய்வதும் அவ்வப்போது மறுபார்வை செய்வதுமே முக்கியம்.",
+    "बाज़ार का सही समय पकड़ने से ज़्यादा ज़रूरी है नियमित निवेश और समय-समय पर समीक्षा।",
+  ],
+  "about.meet": [
+    "Meet your partner",
+    "உங்கள் நிதித் துணையைச் சந்தியுங்கள்",
+    "अपने फाइनेंशियल पार्टनर से मिलिए",
+  ],
+  "about.founder": ["Founder, Finzen", "நிறுவனர், Finzen", "संस्थापक, Finzen"],
+  "about.hl": ["Highlights", "முக்கிய அம்சங்கள்", "मुख्य बातें"],
+  "about.h1": [
+    "13+ years in tax filing · India & USA",
+    "13+ ஆண்டுகள் வரி தாக்கல் அனுபவம் · இந்தியா & அமெரிக்கா",
+    "13+ साल का टैक्स फाइलिंग अनुभव · भारत और अमेरिका",
+  ],
+  "about.h2": ["IRS VITA Quality Reviewer", "IRS VITA தர மதிப்பாய்வாளர்", "IRS VITA क्वालिटी रिव्यूअर"],
+  "about.h3": [
+    "NISM Series V-A certified",
+    "NISM சீரிஸ் V-A சான்றிதழ் பெற்றவர்",
+    "NISM सीरीज़ V-A प्रमाणित",
+  ],
+  "about.h4": [
+    "Pursuing CFP · Bryant University",
+    "CFP படிக்கிறார் · Bryant University",
+    "CFP की पढ़ाई जारी · Bryant University",
+  ],
+  "about.h5": [
+    "B.E. Electrical & Electronics",
+    "B.E. மின்னியல் & மின்னணுவியல்",
+    "B.E. इलेक्ट्रिकल और इलेक्ट्रॉनिक्स",
+  ],
+  "about.p1": [
+    "John brings 13+ years of income tax filing experience across India and the USA. In the United States he serves as a Quality Reviewer in the IRS VITA (Volunteer Income Tax Assistance) programme. He holds a B.E. in Electrical and Electronics Engineering (2007–2011) and is currently pursuing CFP education at Bryant University.",
+    "இந்தியா மற்றும் அமெரிக்காவில் 13+ ஆண்டுகள் வருமான வரி தாக்கல் அனுபவம் ஜானுக்கு உண்டு. அமெரிக்காவில் IRS VITA (Volunteer Income Tax Assistance) திட்டத்தில் தர மதிப்பாய்வாளராகப் (Quality Reviewer) பணியாற்றுகிறார். மின்னியல் மற்றும் மின்னணுப் பொறியியலில் B.E. (2007–2011) பட்டம் பெற்றுள்ளார்; தற்போது Bryant University-இல் CFP படிப்பைத் தொடர்கிறார்.",
+    "जॉन के पास भारत और अमेरिका में 13+ साल का इनकम टैक्स फाइलिंग का अनुभव है। अमेरिका में वे IRS VITA (Volunteer Income Tax Assistance) कार्यक्रम में क्वालिटी रिव्यूअर के रूप में सेवा देते हैं। उन्होंने इलेक्ट्रिकल और इलेक्ट्रॉनिक्स इंजीनियरिंग में B.E. (2007–2011) किया है और इस समय Bryant University से CFP की पढ़ाई कर रहे हैं।",
+  ],
+  "about.p2": [
+    "At Finzen, John focuses on creating sustainable wealth for families in India and abroad. His approach is holistic and 360-degree: tax, investments and the goals that matter to each family, planned together so that money supports the life you want.",
+    "Finzen-இல் ஜான், இந்தியாவிலும் வெளிநாடுகளிலும் உள்ள குடும்பங்களுக்கு நிலையான செல்வத்தை உருவாக்குவதில் கவனம் செலுத்துகிறார். அவரது அணுகுமுறை முழுமையானது, 360 டிகிரி பார்வை கொண்டது: வரி, முதலீடு, ஒவ்வொரு குடும்பத்துக்கும் முக்கியமான இலக்குகள் எல்லாவற்றையும் சேர்த்துத் திட்டமிடுகிறார்; பணம் நீங்கள் விரும்பும் வாழ்க்கைக்குத் துணை நிற்க வேண்டும் என்பதே நோக்கம்.",
+    "Finzen में जॉन भारत और विदेश में बसे परिवारों के लिए टिकाऊ संपत्ति बनाने पर ध्यान देते हैं। उनका तरीका समग्र और 360-डिग्री है: टैक्स, निवेश और हर परिवार के ज़रूरी लक्ष्य, सब एक साथ प्लान किए जाते हैं ताकि पैसा आपकी चाही हुई ज़िंदगी में काम आए।",
+  ],
+  "about.p3": [
+    "John is NISM Series V-A certified for Mutual Fund Distributors (valid until 11 June 2027) and works as an AMFI Registered Mutual Fund Distributor.",
+    "ஜான் மியூச்சுவல் ஃபண்ட் விநியோகஸ்தர்களுக்கான NISM சீரிஸ் V-A சான்றிதழ் பெற்றவர் (11 ஜூன் 2027 வரை செல்லுபடியாகும்); AMFI பதிவு பெற்ற மியூச்சுவல் ஃபண்ட் விநியோகஸ்தராகச் செயல்படுகிறார்.",
+    "जॉन म्यूचुअल फंड डिस्ट्रीब्यूटर के लिए NISM सीरीज़ V-A प्रमाणित हैं (11 जून 2027 तक वैध) और AMFI पंजीकृत म्यूचुअल फंड डिस्ट्रीब्यूटर के रूप में काम करते हैं।",
+  ],
+  "about.p4": [
+    "Away from work, John loves serving his community and spending time with family and friends. He is supported every step of the way by his wife and son. Helping families move towards financial freedom and plan their taxes well is what he enjoys most.",
+    "வேலைக்கு வெளியே, சமூகத்துக்குச் சேவை செய்வதும் குடும்பத்தினர், நண்பர்களுடன் நேரம் செலவிடுவதும் ஜானுக்குப் பிடிக்கும். அவரது மனைவியும் மகனும் ஒவ்வொரு அடியிலும் துணை நிற்கிறார்கள். குடும்பங்கள் நிதிச் சுதந்திரத்தை நோக்கி நகரவும் வரியைச் சிறப்பாகத் திட்டமிடவும் உதவுவதே அவருக்கு மிகவும் மகிழ்ச்சி தருகிறது.",
+    "काम के बाहर जॉन को समाज की सेवा करना और परिवार व दोस्तों के साथ समय बिताना पसंद है। उनकी पत्नी और बेटा हर कदम पर उनका साथ देते हैं। परिवारों को आर्थिक आज़ादी की ओर बढ़ने और टैक्स की अच्छी प्लानिंग करने में मदद करना उन्हें सबसे ज़्यादा पसंद है।",
+  ],
+  "about.give.title": ["Giving back", "சமூகத்துக்குத் திருப்பித் தருதல்", "समाज को लौटाना"],
+  "about.give.h": [
+    "Priceless Pricing for income tax return filing",
+    "வருமான வரி தாக்கலுக்கான 'Priceless Pricing'",
+    "इनकम टैक्स रिटर्न फाइलिंग के लिए 'Priceless Pricing'",
+  ],
+  "about.give.t": [
+    "John created Priceless Pricing for income tax return filing in India. The proceeds go to charity, supporting students from rural and deprived communities. Good financial habits and a good education both start with someone showing up to help.",
+    "இந்தியாவில் வருமான வரி தாக்கலுக்காக ஜான் 'Priceless Pricing' முறையை உருவாக்கினார். அதன் வருமானம் தொண்டு நோக்கத்துக்குச் செல்கிறது; கிராமப்புற மற்றும் பின்தங்கிய சமூகங்களைச் சேர்ந்த மாணவர்களுக்கு உதவுகிறது. நல்ல நிதிப் பழக்கமும் நல்ல கல்வியும் உதவ யாரோ ஒருவர் முன்வருவதிலிருந்தே தொடங்குகின்றன.",
+    "जॉन ने भारत में इनकम टैक्स रिटर्न फाइलिंग के लिए 'Priceless Pricing' शुरू की। इससे होने वाली आमदनी चैरिटी को जाती है, जो ग्रामीण और वंचित समुदायों के विद्यार्थियों की मदद करती है। अच्छी आर्थिक आदतें और अच्छी शिक्षा, दोनों की शुरुआत किसी के मदद के लिए आगे आने से होती है।",
+  ],
+  "about.creds": ["Credentials & registrations", "சான்றுகளும் பதிவுகளும்", "योग्यताएँ और पंजीकरण"],
+  "about.c.name": ["Name", "பெயர்", "नाम"],
+  "about.c.nism": ["NISM certification", "NISM சான்றிதழ்", "NISM प्रमाणन"],
+  "about.c.since": [
+    "Registered with AMFI since",
+    "AMFI-இல் பதிவு பெற்ற ஆண்டு",
+    "AMFI में पंजीकरण का वर्ष",
+  ],
+  "about.c.done": ["Completed", "முடிந்தது", "पूरा"],
 } as const satisfies Record<string, readonly [string, string, string]>;
 
 export type TKey = keyof typeof DICT;
