@@ -15,6 +15,14 @@ export const Route = createFileRoute("/about")({
   component: About,
 });
 
+const HIGHLIGHTS = [
+  "13+ years in tax filing · India & USA",
+  "IRS VITA Quality Reviewer",
+  "NISM Series V-A certified",
+  "Pursuing CFP · Bryant University",
+  "B.E. Electrical & Electronics",
+] as const;
+
 function About() {
   const { compliance: c } = useSite();
   const creds = [
@@ -22,7 +30,7 @@ function About() {
     ["ARN", c.arn],
     ["EUIN", c.euin],
     ["ARN valid till", c.valid_till],
-    ["NISM certificate no.", c.nism_cert],
+    ["NISM certification", c.nism_cert],
     ["Registered with AMFI since", c.amfi_since],
     ["KYD", "Completed"],
   ];
@@ -56,28 +64,74 @@ function About() {
           ))}
         </div>
       </Section>
-      <Section title="Founder" className="bg-muted">
-        <Card className="grid max-w-3xl gap-5 sm:grid-cols-[auto_minmax(0,1fr)]">
-          <img
-            src="/brand/john-abraham.jpg"
-            alt={`${c.holder}, founder of Finzen`}
-            width={160}
-            height={160}
-            loading="lazy"
-            className="size-32 rounded-3xl border-4 border-lime object-cover"
-          />
+      <Section title="Meet your partner" className="bg-muted">
+        <div className="grid items-start gap-8 lg:grid-cols-[minmax(0,320px)_minmax(0,1fr)]">
+          <figure>
+            <img
+              src="/brand/john-abraham.jpg"
+              alt={`${c.holder}, founder of Finzen`}
+              width={480}
+              height={480}
+              loading="lazy"
+              className="aspect-square w-full max-w-xs rounded-[2rem] border-4 border-lime object-cover shadow-soft"
+            />
+            <figcaption className="mt-3 text-sm text-muted-foreground">
+              <strong className="text-foreground">{c.holder}</strong>
+              <br />
+              Founder, Finzen · {c.arn} · EUIN {c.euin}
+            </figcaption>
+          </figure>
           <div>
-            <h3 className="text-lg font-semibold">{c.holder}</h3>
-            <p className="text-sm text-muted-foreground">
-              Founder · {c.arn} · EUIN {c.euin}
-            </p>
-            <p className="mt-3 text-sm text-muted-foreground">
-              John helps families turn money into a plan, following a structured, CFP-style process
-              and a long-term, goal-first mindset. [Add qualifications, NISM certification and years
-              of experience.]
-            </p>
+            <ul className="mb-5 flex flex-wrap gap-2" aria-label="Highlights">
+              {HIGHLIGHTS.map((h) => (
+                <li
+                  key={h}
+                  className="rounded-full border-2 border-ink bg-lime px-3 py-1 text-sm font-semibold text-ink"
+                >
+                  {h}
+                </li>
+              ))}
+            </ul>
+            <div className="max-w-2xl space-y-4 leading-relaxed text-muted-foreground">
+              <p>
+                John brings{" "}
+                <strong className="text-foreground">
+                  13+ years of income tax filing experience across India and the USA
+                </strong>
+                . In the United States he serves as a Quality Reviewer in the IRS VITA (Volunteer
+                Income Tax Assistance) programme. He holds a B.E. in Electrical and Electronics
+                Engineering (2007–2011) and is currently pursuing CFP education at Bryant
+                University.
+              </p>
+              <p>
+                At Finzen, John focuses on creating sustainable wealth for families in India and
+                abroad. His approach is holistic and 360-degree: tax, investments and the goals that
+                matter to each family, planned together so that money supports the life you want.
+              </p>
+              <p>
+                John is NISM Series V-A certified for Mutual Fund Distributors (valid until 11 June
+                2027) and works as an AMFI Registered Mutual Fund Distributor.
+              </p>
+              <p>
+                Away from work, John loves serving his community and spending time with family and
+                friends. He is supported every step of the way by his wife and son. Helping families
+                move towards financial freedom and plan their taxes well is what he enjoys most.
+              </p>
+            </div>
           </div>
-        </Card>
+        </div>
+      </Section>
+      <Section title="Giving back">
+        <div className="rounded-[2rem] bg-ink p-8 text-background md:p-10">
+          <h3 className="font-display text-2xl font-bold text-lime md:text-3xl">
+            Priceless Pricing for income tax return filing
+          </h3>
+          <p className="mt-3 max-w-2xl text-background/85">
+            John created Priceless Pricing for income tax return filing in India. The proceeds go to
+            charity, supporting students from rural and deprived communities. Good financial habits
+            and a good education both start with someone showing up to help.
+          </p>
+        </div>
       </Section>
       <CfpProcess withCta={false} />
       <Section title="Credentials & registrations">
@@ -89,19 +143,6 @@ function About() {
             </div>
           ))}
         </dl>
-      </Section>
-      <Section title="Milestones" className="bg-muted">
-        <ol className="max-w-2xl space-y-4 border-l-2 border-ink pl-6">
-          {[
-            "[Year]: Registered with AMFI",
-            "[Year]: First office opened",
-            "[Year]: [Milestone to be provided]",
-          ].map((m) => (
-            <li key={m} className="text-muted-foreground">
-              {m}
-            </li>
-          ))}
-        </ol>
       </Section>
       <CtaBand />
     </>

@@ -51,7 +51,7 @@ export const DEFAULT_SETTINGS: SiteSettings = {
     valid_till: "11/06/2027",
     sif: false,
     amfi_since: "2021",
-    nism_cert: "NISM-XXXXXXXX",
+    nism_cert: "NISM Series V-A (valid until 11 June 2027)",
     compensation_note: "No compensation was paid for these testimonials.",
   },
   contact: {
