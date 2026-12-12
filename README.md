@@ -10,7 +10,7 @@ Palette: deep navy (#0B1F3A), emerald/teal accent (#10B981), warm off-white back
 
 GLOBAL COMPONENTS
 1. Sticky header: Logo, nav (Home, About, Services, Calculators, Learn, Testimonials, Contact), language toggle, "Book a Free Call" CTA button.
-2. Sticky ARN strip below header, on every page: "Finzen | AMFI Registered Mutual Fund Distributor (ARN-XXXXXX) | EUIN: EXXXXXX | ARN valid till DD/MM/YYYY". (Make the text configurable from an admin settings table. Add a switch to change it to "AMFI Registered Mutual Fund Distributor (ARN) and SIF Distributor (SIFD)" if SIF is distributed.) Link "Verify my ARN" to the AMFI website's ARN lookup.
+2. Sticky ARN strip below header, on every page: "Finzen | AMFI Registered Mutual Fund Distributor (ARN-180148) | EUIN: E363299 | ARN valid till 11/06/2027". (Make the text configurable from an admin settings table. Add a switch to change it to "AMFI Registered Mutual Fund Distributor (ARN) and SIF Distributor (SIFD)" if SIF is distributed.) Link "Verify my ARN" to the AMFI website's ARN lookup.
 3. Floating WhatsApp button and click-to-call button.
 4. Footer with: registered office address, email, phone, working hours, Google Maps embed, social links, quick links, full regulatory disclaimer (below), links to Privacy Policy, Terms, Disclaimer, Commission Disclosure, Grievance Redressal, Cookie Policy, Investor Charter, Sitemap.
 5. Cookie/consent banner (accept / reject / customize) – analytics (GA4) and marketing scripts load ONLY after consent, per DPDP Act 2023.
