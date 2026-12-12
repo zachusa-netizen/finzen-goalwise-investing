@@ -208,7 +208,6 @@ export function Footer() {
             <li><Link to="/learn" className={linkCls}>{t("nav.learn")}</Link></li>
             <li><Link to="/invest" className={linkCls}>{t("nav.invest")}</Link></li>
             <li><Link to="/contact" className={linkCls}>{t("nav.contact")}</Link></li>
-            <li><Link to="/admin" className={linkCls}>Admin</Link></li>
           </ul>
         </nav>
         <nav aria-label={t("foot.legal")}>

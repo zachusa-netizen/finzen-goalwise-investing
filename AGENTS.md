@@ -28,3 +28,10 @@ use the editor.
   own key and store it in Secrets.
 - **Secrets.** Lovable manages them. Do not put secret values in the repo.
 <!-- LOVABLE:END -->
+
+## Project rules
+- Site settings (ARN, contact, stats, trust badges, links, booking hours) live in the `site_settings` table and reach pages through the root route loader (`useSite()`); never hard-code them. Why: admin-editable compliance data.
+- Public forms submit through server functions in `src/lib/forms.functions.ts` (admin client insert, then `notifyOwner`); no anonymous insert policies. Why: visitors must never read or write tables directly.
+- Calculators are data in `src/lib/calculators.ts`, rendered by one route; tax rates live only in `src/lib/tax-config.ts`. Why: one place to update when law changes.
+- UI strings that need translation go in `src/lib/i18n.tsx` as [English, Tamil, Hindi]. Why: three-language toggle.
+- Prohibited-term checks use `findProhibited` in `src/lib/compliance.ts`. Why: distributor compliance wording.
