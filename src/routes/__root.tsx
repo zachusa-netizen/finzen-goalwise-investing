@@ -13,7 +13,14 @@ import { useEffect, type ReactNode } from "react";
 import appCss from "../styles.css?url";
 import consentDefaults from "../lib/consent-defaults.js?raw";
 import { reportLovableError } from "../lib/lovable-error-reporting";
-import { ArnStrip, AwarenessStrip, FloatingButtons, Footer, Header } from "@/components/site/Chrome";
+import {
+  ArnStrip,
+  AwarenessStrip,
+  FloatingButtons,
+  Footer,
+  Header,
+  PrintHeader,
+} from "@/components/site/Chrome";
 import { ConsentTags, CookieBanner, useCookieBanner } from "@/components/site/CookieBanner";
 import { Toaster } from "@/components/ui/sonner";
 import { supabase } from "@/integrations/supabase/client";
@@ -93,10 +100,18 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
       { title: "Finzen | AMFI Registered Mutual Fund Distributor" },
-      { name: "description", content: "Finzen helps you invest in mutual funds around your goals. AMFI Registered Mutual Fund Distributor." },
+      {
+        name: "description",
+        content:
+          "Finzen helps you invest in mutual funds around your goals. AMFI Registered Mutual Fund Distributor.",
+      },
       { name: "author", content: "Finzen" },
       { property: "og:title", content: "Finzen | AMFI Registered Mutual Fund Distributor" },
-      { property: "og:description", content: "Finzen helps you invest in mutual funds around your goals. AMFI Registered Mutual Fund Distributor." },
+      {
+        property: "og:description",
+        content:
+          "Finzen helps you invest in mutual funds around your goals. AMFI Registered Mutual Fund Distributor.",
+      },
       { property: "og:type", content: "website" },
       { property: "og:site_name", content: "Finzen" },
       { name: "twitter:card", content: "summary" },
@@ -118,9 +133,17 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
           "@type": ["FinancialService", "LocalBusiness"],
           name: "Finzen",
           slogan: "Lifelong financial partner",
-          description: loaderData ? arnLine(loaderData.compliance) : "AMFI Registered Mutual Fund Distributor",
+          description: loaderData
+            ? arnLine(loaderData.compliance)
+            : "AMFI Registered Mutual Fund Distributor",
           areaServed: "IN",
-          ...(loaderData ? { telephone: loaderData.contact.phone, email: loaderData.contact.email, address: loaderData.contact.address } : {}),
+          ...(loaderData
+            ? {
+                telephone: loaderData.contact.phone,
+                email: loaderData.contact.email,
+                address: loaderData.contact.address,
+              }
+            : {}),
         }),
       },
     ],
@@ -163,13 +186,17 @@ function RootComponent() {
     <QueryClientProvider client={queryClient}>
       <LanguageProvider>
         <div inert={banner.modal}>
-          <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-full focus:bg-primary focus:px-4 focus:py-2 focus:text-primary-foreground">
+          <a
+            href="#main"
+            className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-full focus:bg-primary focus:px-4 focus:py-2 focus:text-primary-foreground"
+          >
             Skip to content
           </a>
           <div className="no-print sticky top-0 z-40">
             <Header />
             <ArnStrip />
           </div>
+          <PrintHeader />
           <main id="main" className="min-h-[60vh]">
             {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
             <Outlet />

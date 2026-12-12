@@ -1,8 +1,10 @@
 import { Link } from "@tanstack/react-router";
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { Info } from "lucide-react";
+import { Info, MessageCircle } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useT } from "@/lib/i18n";
+import { waLink } from "@/lib/site";
+import { useSite } from "@/lib/use-site";
 
 export function PageHero({
   eyebrow,
@@ -133,6 +135,7 @@ export function Counter({
 
 export function CtaBand() {
   const { t } = useT();
+  const { contact } = useSite();
   return (
     <section className="py-14">
       <div className="container-page">
@@ -143,9 +146,21 @@ export function CtaBand() {
               30 minutes by video, phone or at our office. No charge, no obligation.
             </p>
           </div>
-          <Button asChild size="lg" className="rounded-full bg-lime text-ink hover:bg-lime/90">
-            <Link to="/contact">{t("cta.call")}</Link>
-          </Button>
+          <div className="no-print flex flex-wrap gap-3">
+            <Button asChild size="lg" className="rounded-full bg-lime text-ink hover:bg-lime/90">
+              <Link to="/contact">{t("cta.call")}</Link>
+            </Button>
+            <Button
+              asChild
+              size="lg"
+              variant="outline"
+              className="rounded-full border-lime bg-transparent text-lime hover:bg-lime hover:text-ink"
+            >
+              <a href={waLink(contact.whatsapp)} target="_blank" rel="noopener noreferrer">
+                <MessageCircle /> {t("float.whatsapp")}
+              </a>
+            </Button>
+          </div>
         </div>
       </div>
     </section>

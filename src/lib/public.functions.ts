@@ -9,7 +9,9 @@ export const getHomeData = createServerFn({ method: "GET" }).handler(async () =>
   return { testimonials, posts };
 });
 
-export const listTestimonials = createServerFn({ method: "GET" }).handler(async () => loadTestimonials());
+export const listTestimonials = createServerFn({ method: "GET" }).handler(async () =>
+  loadTestimonials(),
+);
 export const listPosts = createServerFn({ method: "GET" }).handler(async () => loadPosts(100));
 
 export const getPost = createServerFn({ method: "GET" })

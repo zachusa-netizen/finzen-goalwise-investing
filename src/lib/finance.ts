@@ -1,6 +1,7 @@
 import { TAX, type Slab } from "./tax-config";
 
-export const inr = (x: number) => "₹" + Math.round(Number.isFinite(x) ? x : 0).toLocaleString("en-IN");
+export const inr = (x: number) =>
+  "₹" + Math.round(Number.isFinite(x) ? x : 0).toLocaleString("en-IN");
 export const pct = (x: number) => `${(Number.isFinite(x) ? x : 0).toFixed(2)}%`;
 
 /** Future value of a monthly SIP, invested at the start of each month. */

@@ -55,15 +55,15 @@ export const DEFAULT_SETTINGS: SiteSettings = {
     compensation_note: "No compensation was paid for these testimonials.",
   },
   contact: {
-    phone: "+91 8939770244",
+    phone: "+91 89397 70244",
     whatsapp: "918939770244",
-    email: "buildwealthfinzen@gmail.com",
+    email: "buildwithfinzen@gmail.com",
     address: "2/431 Kumaran Nagar, Subbulapuram, KV Nallur – 627753, Tamil Nadu, India",
     hours: "Monday to Saturday, 10:00 AM – 6:00 PM IST",
     map_query: "Kumaran Nagar, Subbulapuram, KV Nallur, Tamil Nadu 627753, India",
     city: "KV Nallur",
-    support_name: "[Support contact name]",
-    officer_name: "[Principal Officer name]",
+    support_name: "John Zachariah John Abraham",
+    officer_name: "John Zachariah John Abraham",
     google_reviews_url: "",
     instagram: "",
     linkedin: "",
@@ -93,7 +93,7 @@ export const SETTINGS_KEYS = Object.keys(DEFAULT_SETTINGS) as SettingsKey[];
 
 // The database seed stored placeholders ("ARN-180148", "[City]", 10). Those must not hide real defaults,
 // so placeholder strings, and 0 where the default is a positive number, are treated as "not set".
-const PLACEHOLDER = /X{3,}|DD[-/]|YYYY|\[[^\]]*\]/;
+const PLACEHOLDER = /X{3,}|DD[-/]|YYYY|\[[^\]]*\]|0{5,}|\.example\b/;
 function isUnset(value: unknown, fallback: unknown): boolean {
   if (typeof value === "string") return PLACEHOLDER.test(value);
   if (typeof value === "number") return value === 0 && typeof fallback === "number" && fallback > 0;
@@ -119,14 +119,20 @@ export function mergeSettings(rows: { key: string; value: unknown }[]): SiteSett
   return out as unknown as SiteSettings;
 }
 
+export const WA_MESSAGE = "I would like to plan or start my Investment";
+
+/** Opens WhatsApp with a ready-to-send message (wa.me needs digits only). */
+export function waLink(number: string, text: string = WA_MESSAGE): string {
+  return `https://wa.me/${number.replace(/\D/g, "")}?text=${encodeURIComponent(text)}`;
+}
+
 export function arnLine(c: SiteSettings["compliance"]): string {
   return c.sif
     ? `AMFI Registered Mutual Fund Distributor (${c.arn}) and SIF Distributor (SIFD)`
     : `AMFI Registered Mutual Fund Distributor (${c.arn})`;
 }
 
-export const AMFI_ARN_LOOKUP =
-  "https://www.amfiindia.com/locate-your-nearest-mutual-fund-distributor-details";
+export const AMFI_ARN_LOOKUP = "https://www.amfiindia.com/locate-distributor";
 
 export function fullDisclaimer(arn: string): string {
   return `Mutual Fund investments are subject to market risks, read all scheme related documents carefully. Past performance may or may not be sustained in the future and is not a guarantee of future returns. Finzen is an AMFI Registered Mutual Fund Distributor (${arn}) and is not a SEBI Registered Investment Adviser or Research Analyst. Finzen receives commission from Asset Management Companies for distribution of Regular Plans; investors may also invest directly in Direct Plans of any scheme, which have lower expense ratios and no distributor commission. Information on this website is for general education only and is not investment advice. Please consult scheme documents (SID/SAI/KIM) and your own advisers before investing. Calculators show illustrative figures only.`;

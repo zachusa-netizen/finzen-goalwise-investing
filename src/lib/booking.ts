@@ -1,7 +1,14 @@
 import type { SiteSettings } from "./site";
 
 export const MODES = ["Video call", "Phone", "In-person office visit"] as const;
-export const PURPOSES = ["Start a SIP", "Goal planning assistance", "Tax saving (ELSS)", "Portfolio review meeting", "NRI investing", "Other"] as const;
+export const PURPOSES = [
+  "Start a SIP",
+  "Goal planning assistance",
+  "Tax saving (ELSS)",
+  "Portfolio review meeting",
+  "NRI investing",
+  "Other",
+] as const;
 
 export function slotsFor(cfg: SiteSettings["booking"]): string[] {
   const toMin = (s: string) => {
@@ -27,7 +34,11 @@ export function addDays(day: string, n: number): string {
 }
 
 /** Bookable: from tomorrow up to 60 days ahead, on a working day that is not a holiday. */
-export function isBookableDay(day: string, cfg: SiteSettings["booking"], today = istToday()): boolean {
+export function isBookableDay(
+  day: string,
+  cfg: SiteSettings["booking"],
+  today = istToday(),
+): boolean {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(day)) return false;
   if (day <= today || day > addDays(today, 60)) return false;
   const weekday = new Date(`${day}T00:00:00Z`).getUTCDay();

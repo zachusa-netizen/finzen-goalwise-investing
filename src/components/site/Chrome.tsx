@@ -5,7 +5,7 @@ const LOGO_SRC = "/brand/finzen-logo.jpg";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 import { LANGS, useT, type TKey } from "@/lib/i18n";
-import { AMFI_ARN_LOOKUP, fullDisclaimer } from "@/lib/site";
+import { AMFI_ARN_LOOKUP, fullDisclaimer, waLink } from "@/lib/site";
 import { useSite } from "@/lib/use-site";
 
 const NAV = [
@@ -202,7 +202,7 @@ export function FloatingButtons() {
         <Phone className="size-5" />
       </a>
       <a
-        href={`https://wa.me/${contact.whatsapp}`}
+        href={waLink(contact.whatsapp)}
         target="_blank"
         rel="noopener noreferrer"
         aria-label={t("float.whatsapp")}
@@ -268,6 +268,16 @@ export function Footer() {
             <p>
               <a href={`tel:${contact.phone.replace(/\s/g, "")}`} className="hover:text-lime">
                 {contact.phone}
+              </a>
+            </p>
+            <p>
+              <a
+                href={waLink(contact.whatsapp)}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="hover:text-lime"
+              >
+                WhatsApp: {contact.phone}
               </a>
             </p>
             <p>
@@ -399,5 +409,22 @@ export function Footer() {
         </div>
       </div>
     </footer>
+  );
+}
+
+/** Shown only when printing or saving as PDF: the site header is hidden then, so identify the distributor. */
+export function PrintHeader() {
+  const { compliance, contact } = useSite();
+  return (
+    <div className="print-only mb-4 items-center gap-4 border-b border-black pb-3">
+      <img src={LOGO_SRC} alt="Finzen" width={140} height={79} className="h-14 w-auto" />
+      <p className="text-xs leading-snug">
+        <strong>{compliance.holder}</strong>
+        <br />
+        AMFI Registered Mutual Fund Distributor ({compliance.arn}) | EUIN: {compliance.euin}
+        <br />
+        {contact.phone} | {contact.email}
+      </p>
+    </div>
   );
 }

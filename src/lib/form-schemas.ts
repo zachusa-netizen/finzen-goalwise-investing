@@ -2,13 +2,29 @@ import { z } from "zod";
 import { MODES } from "./booking";
 
 const name = z.string().trim().min(2, "Please enter your name").max(100);
-const mobile = z.string().trim().regex(/^[6-9]\d{9}$/, "Enter a 10-digit Indian mobile number");
+const mobile = z
+  .string()
+  .trim()
+  .regex(/^[6-9]\d{9}$/, "Enter a 10-digit Indian mobile number");
 const email = z.string().trim().email("Enter a valid email").max(255);
 const consent = z.literal(true, { message: "Please tick the consent box to continue" });
 const trap = z.string().max(200).default("");
 
-export const INTERESTS = ["SIP", "Goal planning", "Tax saving", "NRI", "Corporate", "Other"] as const;
-export const TICKET_TYPES = ["Statement request", "Nominee update", "SIP pause", "KYC update", "Other service request"] as const;
+export const INTERESTS = [
+  "SIP",
+  "Goal planning",
+  "Tax saving",
+  "NRI",
+  "Corporate",
+  "Other",
+] as const;
+export const TICKET_TYPES = [
+  "Statement request",
+  "Nominee update",
+  "SIP pause",
+  "KYC update",
+  "Other service request",
+] as const;
 
 export const leadSchema = z.object({
   kind: z.enum(["contact", "data_request"]),

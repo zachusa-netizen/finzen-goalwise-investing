@@ -2,7 +2,14 @@ import { Link, useLocation } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
-import { canTrack, needsAnswer, onConsentChange, readChoice, saveChoices, type Purpose } from "@/lib/consent";
+import {
+  canTrack,
+  needsAnswer,
+  onConsentChange,
+  readChoice,
+  saveChoices,
+  type Purpose,
+} from "@/lib/consent";
 import { useT } from "@/lib/i18n";
 import { useSite } from "@/lib/use-site";
 
@@ -28,7 +35,13 @@ export function useCookieBanner() {
   }, []);
   const { pathname } = useLocation();
   const onPolicy = POLICY_PATHS.includes(pathname);
-  return { open, settings, setSettings, close: () => (setOpen(false), setSettings(false)), modal: open && !onPolicy };
+  return {
+    open,
+    settings,
+    setSettings,
+    close: () => (setOpen(false), setSettings(false)),
+    modal: open && !onPolicy,
+  };
 }
 
 type BannerState = ReturnType<typeof useCookieBanner>;
@@ -42,8 +55,13 @@ export function CookieBanner({ state }: { state: BannerState }) {
 
   useEffect(() => {
     if (!open) return;
-    setGpc((navigator as unknown as { globalPrivacyControl?: boolean }).globalPrivacyControl === true);
-    setSw({ analytics: readChoice("analytics") === "granted", advertising: readChoice("advertising") === "granted" });
+    setGpc(
+      (navigator as unknown as { globalPrivacyControl?: boolean }).globalPrivacyControl === true,
+    );
+    setSw({
+      analytics: readChoice("analytics") === "granted",
+      advertising: readChoice("advertising") === "granted",
+    });
   }, [open, settings]);
 
   useEffect(() => {
@@ -71,7 +89,10 @@ export function CookieBanner({ state }: { state: BannerState }) {
     close();
   };
   const save = () => {
-    saveChoices({ analytics: sw.analytics ? "granted" : "denied", advertising: sw.advertising ? "granted" : "denied" });
+    saveChoices({
+      analytics: sw.analytics ? "granted" : "denied",
+      advertising: sw.advertising ? "granted" : "denied",
+    });
     close();
   };
 
@@ -82,45 +103,82 @@ export function CookieBanner({ state }: { state: BannerState }) {
       aria-labelledby="cookie-title"
       className={`no-print w-full bg-card p-6 text-card-foreground shadow-soft ${modal ? "max-h-[90vh] max-w-lg overflow-y-auto rounded-3xl border border-border" : "border-t border-border"}`}
     >
-      <h2 id="cookie-title" className="text-lg font-semibold">{t("cookie.title")}</h2>
+      <h2 id="cookie-title" className="text-lg font-semibold">
+        {t("cookie.title")}
+      </h2>
       {!settings ? (
         <>
           <p className="mt-2 text-sm text-muted-foreground">
             {t("cookie.text")}{" "}
-            <Link to="/legal/$page" params={{ page: "privacy" }} className="font-medium text-foreground underline underline-offset-2">
+            <Link
+              to="/legal/$page"
+              params={{ page: "privacy" }}
+              className="font-medium text-foreground underline underline-offset-2"
+            >
               {t("cookie.policy")}
             </Link>
           </p>
           <div className="mt-5 grid grid-cols-2 gap-3">
-            <Button variant="outline" className="rounded-full" onClick={() => all("denied")}>{t("cookie.reject")}</Button>
-            <Button variant="outline" className="rounded-full" onClick={() => all("granted")}>{t("cookie.accept")}</Button>
+            <Button variant="outline" className="rounded-full" onClick={() => all("denied")}>
+              {t("cookie.reject")}
+            </Button>
+            <Button variant="outline" className="rounded-full" onClick={() => all("granted")}>
+              {t("cookie.accept")}
+            </Button>
           </div>
-          <button type="button" className="mt-4 text-sm text-muted-foreground underline underline-offset-2" onClick={() => setSettings(true)}>
+          <button
+            type="button"
+            className="mt-4 text-sm text-muted-foreground underline underline-offset-2"
+            onClick={() => setSettings(true)}
+          >
             {t("cookie.settings")}
           </button>
         </>
       ) : (
         <>
-          {gpc && <p className="mt-2 text-sm text-muted-foreground">Your browser's privacy signal (Global Privacy Control) applies, so these stay off.</p>}
+          {gpc && (
+            <p className="mt-2 text-sm text-muted-foreground">
+              Your browser's privacy signal (Global Privacy Control) applies, so these stay off.
+            </p>
+          )}
           <ul className="mt-4 divide-y divide-border">
             <li className="py-3">
               <p className="text-sm font-medium">Necessary</p>
-              <p className="text-sm text-muted-foreground">Always on. We count visits without identifying you.</p>
+              <p className="text-sm text-muted-foreground">
+                Always on. We count visits without identifying you.
+              </p>
             </li>
-            {([
-              ["analytics", "Analytics, provided by Lovable and Google", "Measures clicks and how pages are used."],
-              ["advertising", "Advertising, provided by Meta and Google", "Measures how our advertising performs."],
-            ] as const).map(([p, title, desc]) => (
+            {(
+              [
+                [
+                  "analytics",
+                  "Analytics, provided by Lovable and Google",
+                  "Measures clicks and how pages are used.",
+                ],
+                [
+                  "advertising",
+                  "Advertising, provided by Meta and Google",
+                  "Measures how our advertising performs.",
+                ],
+              ] as const
+            ).map(([p, title, desc]) => (
               <li key={p} className="flex items-center justify-between gap-4 py-3">
                 <label htmlFor={`cookie-${p}`} className="text-sm">
                   <span className="block font-medium">{title}</span>
                   <span className="text-muted-foreground">{desc}</span>
                 </label>
-                <Switch id={`cookie-${p}`} checked={!gpc && sw[p]} disabled={gpc} onCheckedChange={(v) => setSw((s) => ({ ...s, [p]: v }))} />
+                <Switch
+                  id={`cookie-${p}`}
+                  checked={!gpc && sw[p]}
+                  disabled={gpc}
+                  onCheckedChange={(v) => setSw((s) => ({ ...s, [p]: v }))}
+                />
               </li>
             ))}
           </ul>
-          <Button className="mt-4 w-full rounded-full" onClick={save}>{t("cookie.save")}</Button>
+          <Button className="mt-4 w-full rounded-full" onClick={save}>
+            {t("cookie.save")}
+          </Button>
         </>
       )}
     </div>
@@ -138,7 +196,11 @@ export function ConsentTags() {
   const { links } = useSite();
   useEffect(() => {
     const load = async () => {
-      const w = window as unknown as { dataLayer: unknown[]; fbq?: (...a: unknown[]) => void; _fbq?: unknown };
+      const w = window as unknown as {
+        dataLayer: unknown[];
+        fbq?: (...a: unknown[]) => void;
+        _fbq?: unknown;
+      };
       if (links.ga4_id && !document.getElementById("ga4-tag") && (await canTrack("analytics"))) {
         const s = document.createElement("script");
         s.id = "ga4-tag";
@@ -153,7 +215,11 @@ export function ConsentTags() {
         gtag("js", new Date());
         gtag("config", links.ga4_id);
       }
-      if (links.meta_pixel_id && !document.getElementById("meta-pixel") && (await canTrack("advertising"))) {
+      if (
+        links.meta_pixel_id &&
+        !document.getElementById("meta-pixel") &&
+        (await canTrack("advertising"))
+      ) {
         const queue: unknown[][] = [];
         const fbq = (...a: unknown[]) => void queue.push(a);
         Object.assign(fbq, { queue, loaded: true, version: "2.0", push: fbq });

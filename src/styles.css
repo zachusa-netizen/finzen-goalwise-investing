@@ -196,8 +196,106 @@
   box-shadow: var(--shadow-soft);
 }
 
+.print-only {
+  display: none;
+}
+
+@page {
+  size: A4;
+  margin: 14mm 12mm;
+}
+
 @media print {
-  .no-print {
+  /* Always print on white with dark text, even if the visitor uses dark mode. */
+  :root,
+  .dark {
+    --background: #fff;
+    --foreground: #111;
+    --card: #fff;
+    --card-foreground: #111;
+    --muted: #f4f4f4;
+    --muted-foreground: #333;
+    --border: #bbb;
+    --lime-soft: #fff;
+  }
+  html,
+  body {
+    background: #fff !important;
+    color: #111 !important;
+    font-size: 11pt;
+  }
+  .no-print,
+  [data-arn-strip],
+  aside[aria-label],
+  .fixed,
+  [data-radix-popper-content-wrapper] {
     display: none !important;
+  }
+  .print-only {
+    display: flex !important;
+  }
+  * {
+    box-shadow: none !important;
+    text-shadow: none !important;
+    animation: none !important;
+    transition: none !important;
+  }
+  .sticky {
+    position: static !important;
+  }
+  /* Keep cards, tables and charts from splitting across pages. */
+  section,
+  article,
+  figure,
+  table,
+  tr,
+  dl > div,
+  li,
+  .recharts-wrapper,
+  [class*="rounded-3xl"],
+  [class*="rounded-2xl"] {
+    break-inside: avoid;
+  }
+  h1,
+  h2,
+  h3 {
+    break-after: avoid;
+  }
+  section,
+  .container-page {
+    padding-block: 0.6rem !important;
+  }
+  /* The footer's dark background does not print, so make its text dark and keep only the disclaimer. */
+  footer {
+    background: #fff !important;
+    color: #111 !important;
+    border-top: 1px solid #111;
+    margin-top: 1rem;
+    font-size: 9pt;
+  }
+  footer * {
+    color: #111 !important;
+  }
+  footer > div:first-child {
+    display: none !important;
+  }
+  a {
+    color: #111 !important;
+    text-decoration: none !important;
+  }
+  .bg-lime,
+  .bg-ink,
+  .bg-foreground,
+  .bg-primary {
+    background: #fff !important;
+    color: #111 !important;
+    border: 1px solid #111;
+  }
+  img {
+    break-inside: avoid;
+    max-width: 100% !important;
+  }
+  svg {
+    max-width: 100%;
   }
 }

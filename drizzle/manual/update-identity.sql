@@ -4,7 +4,7 @@ update public.site_settings
    set value = value || '{"arn":"ARN-180148","euin":"E363299","holder":"John Zachariah John Abraham"}'::jsonb, updated_at = now()
  where key = 'compliance';
 update public.site_settings
-   set value = value || '{"address":"2/431 Kumaran Nagar, Subbulapuram, KV Nallur – 627753, Tamil Nadu, India","map_query":"Kumaran Nagar, Subbulapuram, KV Nallur, Tamil Nadu 627753, India","city":"KV Nallur"}'::jsonb, updated_at = now()
+   set value = value || '{"phone":"+91 89397 70244","whatsapp":"918939770244","email":"buildwithfinzen@gmail.com","support_name":"John Zachariah John Abraham","officer_name":"John Zachariah John Abraham","address":"2/431 Kumaran Nagar, Subbulapuram, KV Nallur – 627753, Tamil Nadu, India","map_query":"Kumaran Nagar, Subbulapuram, KV Nallur, Tamil Nadu 627753, India","city":"KV Nallur"}'::jsonb, updated_at = now()
  where key = 'contact';
 -- Still to fill in /admin: phone, whatsapp, email, ARN valid_till, nism_cert, amfi_since, Principal Officer name.
 

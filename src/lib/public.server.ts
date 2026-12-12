@@ -9,7 +9,8 @@ function publicClient() {
     global: {
       fetch: (input, init) => {
         const h = new Headers(init?.headers);
-        if (key.startsWith("sb_") && h.get("Authorization") === `Bearer ${key}`) h.delete("Authorization");
+        if (key.startsWith("sb_") && h.get("Authorization") === `Bearer ${key}`)
+          h.delete("Authorization");
         h.set("apikey", key);
         return fetch(input, { ...init, headers: h });
       },
@@ -52,7 +53,9 @@ export async function loadPosts(limit: number) {
 export async function loadPost(slug: string) {
   const { data } = await publicClient()
     .from("posts")
-    .select("title,slug,category,excerpt,body,author,reading_minutes,published_at,seo_title,seo_description")
+    .select(
+      "title,slug,category,excerpt,body,author,reading_minutes,published_at,seo_title,seo_description",
+    )
     .eq("published", true)
     .eq("slug", slug)
     .maybeSingle();

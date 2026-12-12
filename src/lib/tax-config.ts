@@ -30,5 +30,12 @@ export const TAX = {
       [Infinity, 0.3],
     ] as readonly Slab[],
   },
-  defaults: { equityReturn: 10, debtReturn: 6.5, inflation: 6, ppfRate: 7.1, epfRate: 8.25, ssyRate: 8.2 },
+  defaults: {
+    equityReturn: 10,
+    debtReturn: 6.5,
+    inflation: 6,
+    ppfRate: 7.1,
+    epfRate: 8.25,
+    ssyRate: 8.2,
+  },
 } as const;
