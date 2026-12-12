@@ -65,3 +65,15 @@ export const QUICK_LINKS = [
   ["SEBI SCORES", "https://scores.sebi.gov.in/"],
   ["SEBI Smart ODR", "https://smartodr.in/"],
 ] as const;
+
+// Planning process modelled on the 7-step financial planning framework used by CFP professionals.
+// Wording is kept distributor-compliant: education and assistance, not investment advice.
+export const CFP_STEPS = [
+  { title: "Understand your situation", text: "Income, expenses, assets, liabilities, family and your comfort with risk." },
+  { title: "Identify your goals", text: "Education, home, retirement, family milestones. Each gets an amount and a date." },
+  { title: "Analyse where you stand", text: "Compare today's course with what each goal needs, and look at alternatives." },
+  { title: "Build your plan", text: "Map each goal to scheme categories and an investing approach that suits your time horizon." },
+  { title: "Present it clearly", text: "A plain-language walkthrough with scheme documents, so you decide with full information." },
+  { title: "Implement with ease", text: "Paperless KYC, mandates and SIPs set up. You pay the AMC directly." },
+  { title: "Monitor and update", text: "Periodic reviews as your life, goals and markets change. A lifelong partnership." },
+] as const;
