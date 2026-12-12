@@ -4,6 +4,7 @@ import hero from "@/assets/finzen-hero.jpg.asset.json";
 import { Card, Counter, CtaBand, Note, Section } from "@/components/site/Bits";
 import { AmcStrip } from "@/components/site/AmcStrip";
 import { CfpProcess } from "@/components/site/CfpProcess";
+import { ReachSection } from "@/components/site/ReachSection";
 import {
   Accordion,
   AccordionContent,
@@ -35,6 +36,18 @@ export const Route = createFileRoute("/")({
           name: "Finzen",
           slogan: "Lifelong financial partner",
           founder: { "@type": "Person", name: "John Zachariah John Abraham" },
+          areaServed: [
+            "India",
+            "United States",
+            "Canada",
+            "Spain",
+            "Netherlands",
+            "Germany",
+            "United Arab Emirates",
+            "Oman",
+            "Australia",
+            "Kuwait",
+          ].map((name) => ({ "@type": "Country", name })),
           address: {
             "@type": "PostalAddress",
             streetAddress: "2/431 Kumaran Nagar, Subbulapuram, KV Nallur",
@@ -84,7 +97,6 @@ function Index() {
       ["Active Folios", stats.folios, "", ""],
       ["Years in Business", stats.years, "", "+"],
       ["AMC Partners", stats.amcs, "", ""],
-      ["Cities served", stats.cities, "", ""],
     ] as [string, number, string, string][]
   ).filter(([, value]) => value > 0);
 
@@ -102,6 +114,12 @@ function Index() {
                 className="inline-block rounded-full border-2 border-ink px-3 py-1 text-xs font-semibold uppercase tracking-wider hover:bg-ink hover:text-lime"
               >
                 {t("hero.usp")} →
+              </a>
+              <a
+                href="#reach"
+                className="inline-block rounded-full border-2 border-ink px-3 py-1 text-xs font-semibold uppercase tracking-wider hover:bg-ink hover:text-lime"
+              >
+                {t("hero.reach")} →
               </a>
             </div>
             <h1 className="text-4xl font-bold leading-tight md:text-6xl">{t("hero.title")}</h1>
@@ -157,6 +175,8 @@ function Index() {
       </Section>
 
       <CfpProcess />
+
+      <ReachSection />
 
       <Section title={t("sec.stats")} className="bg-muted">
         <dl className="grid grid-cols-2 gap-4 md:grid-cols-4">

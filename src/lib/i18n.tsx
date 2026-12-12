@@ -131,6 +131,34 @@ const DICT = {
     "यह CFP पेशेवरों के 7-कदम वाले ढाँचे पर आधारित योजना प्रक्रिया है। Finzen AMFI पंजीकृत म्यूचुअल फंड डिस्ट्रीब्यूटर है। यह सामान्य जानकारी और मदद है, निवेश सलाह नहीं।",
   ],
   "hero.usp": ["7-step CFP-style planning", "7 படி CFP பாணி திட்டமிடல்", "7-कदम CFP-शैली प्लानिंग"],
+  "reach.title": [
+    "Serving investors across India and around the world",
+    "இந்தியா முழுவதும், உலகெங்கிலும் உள்ள முதலீட்டாளர்களுக்கு சேவை",
+    "भारत और दुनिया भर के निवेशकों के लिए सेवा",
+  ],
+  "reach.india.title": ["PAN India service", "இந்தியா முழுவதும் சேவை", "पूरे भारत में सेवा"],
+  "reach.india.text": [
+    "Every state and city, fully online: paperless KYC, video or phone calls, and WhatsApp support in English, Tamil or Hindi.",
+    "எல்லா மாநிலங்களிலும் நகரங்களிலும், முழுக்க ஆன்லைனில்: பேப்பர் இல்லாத KYC, வீடியோ/போன் அழைப்பு, தமிழ், ஆங்கிலம் அல்லது இந்தியில் WhatsApp உதவி.",
+    "हर राज्य और शहर में, पूरी तरह ऑनलाइन: पेपरलेस KYC, वीडियो/फ़ोन कॉल और अंग्रेज़ी, तमिल या हिंदी में WhatsApp सहायता।",
+  ],
+  "reach.nri.title": [
+    "NRI investing from anywhere",
+    "வெளிநாட்டில் இருந்தும் NRI முதலீடு",
+    "विदेश से भी NRI निवेश",
+  ],
+  "reach.nri.text": [
+    "We help NRIs invest in Indian mutual funds from these countries and more. Acceptance depends on each AMC and your country of residence.",
+    "இந்த நாடுகளிலிருந்தும் மற்றவற்றிலிருந்தும் NRI-கள் இந்திய மியூச்சுவல் ஃபண்டுகளில் முதலீடு செய்ய உதவுகிறோம். ஏற்றுக்கொள்வது ஒவ்வொரு AMC மற்றும் நீங்கள் வசிக்கும் நாட்டைப் பொறுத்தது.",
+    "हम NRI को इन देशों और अन्य देशों से भारतीय म्यूचुअल फंड में निवेश करने में मदद करते हैं। स्वीकृति हर AMC और आपके निवास देश पर निर्भर करती है।",
+  ],
+  "reach.nri.more": ["and other countries", "மற்றும் பிற நாடுகள்", "और अन्य देश"],
+  "reach.nri.cta": ["Ask about NRI investing", "NRI முதலீடு பற்றிக் கேளுங்கள்", "NRI निवेश के बारे में पूछें"],
+  "hero.reach": [
+    "PAN India · NRIs in 9+ countries",
+    "இந்தியா முழுவதும் · 9+ நாடுகளில் NRI",
+    "पूरे भारत में · 9+ देशों में NRI",
+  ],
 } as const satisfies Record<string, readonly [string, string, string]>;
 
 export type TKey = keyof typeof DICT;

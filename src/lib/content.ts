@@ -47,7 +47,7 @@ export const SERVICES = [
     id: "nri",
     title: "NRI investment assistance",
     short: "FEMA / FATCA / KYC guidance, subject to AMC acceptance.",
-    who: "Non-resident Indians investing in Indian mutual funds.",
+    who: "Non-resident Indians in the USA, Canada, Spain, the Netherlands, Germany, the UAE, Oman, Australia, Kuwait and other countries investing in Indian mutual funds.",
     how: "We help with documentation and NRE/NRO mandates. Acceptance depends on each AMC and your country of residence.",
   },
   {
@@ -391,4 +391,17 @@ export const SIF_AMCS = [
   "Platinum SIF (Mirae Asset)",
   "Quant SIF",
   "The Wealth Company SIF (wSIF)",
+] as const;
+
+// Countries where we help NRIs invest in Indian mutual funds. Acceptance varies by AMC and country of residence.
+export const NRI_COUNTRIES = [
+  "USA",
+  "Canada",
+  "Spain",
+  "Netherlands",
+  "Germany",
+  "UAE",
+  "Oman",
+  "Australia",
+  "Kuwait",
 ] as const;
