@@ -72,15 +72,20 @@ function Index() {
     trust.experience && stats.years > 0 && `${stats.years}+ years of experience`,
     trust.kyd && "KYD compliant",
   ].filter((b): b is string => Boolean(b));
-  const figures: [string, number, string, string][] = [
-    ["Assets Under Distribution (AUM)", stats.aum_cr, "₹", " Cr"],
-    ["Active Clients", stats.clients, "", ""],
-    ["Active SIPs", stats.sips, "", ""],
-    ["Monthly SIP Book", stats.sip_book_lakh, "₹", " Lakh"],
-    ["Years in Business", stats.years, "", ""],
-    ["AMC Partners", stats.amcs, "", ""],
-    ["Cities served", stats.cities, "", ""],
-  ];
+  // Figures with no value yet are hidden rather than shown as "[X]".
+  const figures: [string, number, string, string][] = (
+    [
+      ["Assets Under Distribution (AUM)", stats.aum_cr, "₹", "+ Cr"],
+      ["Monthly SIP inflow", stats.sip_inflow, "₹", "+"],
+      ["Purchase inflow", stats.purchase_inflow, "₹", "+"],
+      ["Active SIPs", stats.sips, "", "+"],
+      ["Active Clients", stats.clients, "", "+"],
+      ["Active Folios", stats.folios, "", ""],
+      ["Years in Business", stats.years, "", "+"],
+      ["AMC Partners", stats.amcs, "", ""],
+      ["Cities served", stats.cities, "", ""],
+    ] as [string, number, string, string][]
+  ).filter(([, value]) => value > 0);
 
   return (
     <>

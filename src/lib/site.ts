@@ -31,6 +31,9 @@ export type SiteSettings = {
     clients: number;
     sips: number;
     sip_book_lakh: number;
+    sip_inflow: number;
+    purchase_inflow: number;
+    folios: number;
     years: number;
     amcs: number;
     cities: number;
@@ -68,11 +71,14 @@ export const DEFAULT_SETTINGS: SiteSettings = {
     facebook: "",
   },
   stats: {
-    as_on: "DD-MMM-YYYY",
-    aum_cr: 0,
-    clients: 0,
-    sips: 0,
+    as_on: "11-Dec-2026",
+    aum_cr: 10,
+    clients: 120,
+    sips: 188,
     sip_book_lakh: 0,
+    sip_inflow: 740710,
+    purchase_inflow: 832500,
+    folios: 100,
     years: 0,
     amcs: 0,
     cities: 0,
