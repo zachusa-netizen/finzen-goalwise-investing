@@ -1,4 +1,12 @@
-import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useState,
+  type ReactNode,
+} from "react";
 
 export type Lang = "en" | "ta" | "hi";
 export const LANGS: { code: Lang; label: string; name: string }[] = [
@@ -19,16 +27,28 @@ const DICT = {
   "nav.invest": ["Invest Online", "ஆன்லைனில் முதலீடு", "ऑनलाइन निवेश"],
   "nav.menu": ["Menu", "பட்டி", "मेनू"],
   "cta.call": ["Book a Free Call", "இலவச அழைப்பை முன்பதிவு செய்க", "निःशुल्क कॉल बुक करें"],
-  "cta.consult": ["Book a Free Consultation", "இலவச கலந்துரையாடலை முன்பதிவு செய்க", "निःशुल्क परामर्श बुक करें"],
+  "cta.consult": [
+    "Book a Free Consultation",
+    "இலவச கலந்துரையாடலை முன்பதிவு செய்க",
+    "निःशुल्क परामर्श बुक करें",
+  ],
   "cta.sip": ["Try our SIP Calculator", "SIP கணிப்பானை முயற்சிக்கவும்", "SIP कैलकुलेटर आज़माएँ"],
   "cta.invest": ["Start Investing", "முதலீட்டைத் தொடங்குங்கள்", "निवेश शुरू करें"],
   "cta.enquire": ["Enquire", "விசாரிக்க", "पूछताछ करें"],
   "cta.viewAll": ["View all", "அனைத்தையும் காண்க", "सभी देखें"],
-  "arn.registered": ["AMFI Registered Mutual Fund Distributor", "AMFI பதிவு பெற்ற மியூச்சுவல் ஃபண்ட் விநியோகஸ்தர்", "AMFI पंजीकृत म्यूचुअल फंड वितरक"],
+  "arn.registered": [
+    "AMFI Registered Mutual Fund Distributor",
+    "AMFI பதிவு பெற்ற மியூச்சுவல் ஃபண்ட் விநியோகஸ்தர்",
+    "AMFI पंजीकृत म्यूचुअल फंड वितरक",
+  ],
   "arn.sif": ["and SIF Distributor (SIFD)", "மற்றும் SIF விநியோகஸ்தர் (SIFD)", "और SIF वितरक (SIFD)"],
   "arn.valid": ["ARN valid till", "ARN செல்லுபடியாகும் நாள்", "ARN वैधता"],
   "arn.verify": ["Verify my ARN", "ARN-ஐ சரிபார்க்க", "ARN सत्यापित करें"],
-  "hero.title": ["Plan Your Goals. Invest with Discipline.", "உங்கள் இலக்குகளைத் திட்டமிடுங்கள். ஒழுக்கத்துடன் முதலீடு செய்யுங்கள்.", "अपने लक्ष्य तय करें। अनुशासन से निवेश करें।"],
+  "hero.title": [
+    "Plan Your Goals. Invest with Discipline.",
+    "உங்கள் இலக்குகளைத் திட்டமிடுங்கள். ஒழுக்கத்துடன் முதலீடு செய்யுங்கள்.",
+    "अपने लक्ष्य तय करें। अनुशासन से निवेश करें।",
+  ],
   "hero.sub": [
     "Finzen helps you invest in mutual funds around the goals that matter to you: your child's education, a home, retirement. One steady step at a time.",
     "குழந்தைகளின் கல்வி, வீடு, ஓய்வுக்காலம் போன்ற உங்களுக்கு முக்கியமான இலக்குகளை மையமாகக் கொண்டு மியூச்சுவல் ஃபண்டுகளில் முதலீடு செய்ய Finzen உதவுகிறது.",
@@ -49,14 +69,30 @@ const DICT = {
   "sec.stats": ["Finzen in numbers", "எண்களில் Finzen", "आँकड़ों में Finzen"],
   "sec.services": ["How we help", "நாங்கள் எவ்வாறு உதவுகிறோம்", "हम कैसे मदद करते हैं"],
   "sec.how": ["How we work", "நாங்கள் செயல்படும் முறை", "हमारी कार्यप्रणाली"],
-  "sec.calcs": ["Plan with our calculators", "எங்கள் கணிப்பான்களுடன் திட்டமிடுங்கள்", "हमारे कैलकुलेटर से योजना बनाएँ"],
-  "sec.testimonials": ["What clients say about our service", "எங்கள் சேவை பற்றி வாடிக்கையாளர்கள்", "हमारी सेवा के बारे में ग्राहक"],
+  "sec.calcs": [
+    "Plan with our calculators",
+    "எங்கள் கணிப்பான்களுடன் திட்டமிடுங்கள்",
+    "हमारे कैलकुलेटर से योजना बनाएँ",
+  ],
+  "sec.testimonials": [
+    "What clients say about our service",
+    "எங்கள் சேவை பற்றி வாடிக்கையாளர்கள்",
+    "हमारी सेवा के बारे में ग्राहक",
+  ],
   "sec.partners": ["AMC partners", "AMC கூட்டாளர்கள்", "AMC भागीदार"],
   "sec.learn": ["Investor education", "முதலீட்டாளர் கல்வி", "निवेशक शिक्षा"],
   "sec.faq": ["Frequently asked questions", "அடிக்கடி கேட்கப்படும் கேள்விகள்", "अक्सर पूछे जाने वाले प्रश्न"],
-  "sec.cta": ["Ready to talk about your goals?", "உங்கள் இலக்குகளைப் பற்றிப் பேசத் தயாரா?", "अपने लक्ष्यों पर बात करने के लिए तैयार हैं?"],
+  "sec.cta": [
+    "Ready to talk about your goals?",
+    "உங்கள் இலக்குகளைப் பற்றிப் பேசத் தயாரா?",
+    "अपने लक्ष्यों पर बात करने के लिए तैयार हैं?",
+  ],
   "foot.quick": ["Quick links", "விரைவு இணைப்புகள்", "त्वरित लिंक"],
-  "foot.legal": ["Legal & investor protection", "சட்டம் & முதலீட்டாளர் பாதுகாப்பு", "कानूनी और निवेशक सुरक्षा"],
+  "foot.legal": [
+    "Legal & investor protection",
+    "சட்டம் & முதலீட்டாளர் பாதுகாப்பு",
+    "कानूनी और निवेशक सुरक्षा",
+  ],
   "foot.reach": ["Reach us", "எங்களைத் தொடர்பு கொள்ள", "हमसे संपर्क करें"],
   "foot.cookies": ["Cookie settings", "குக்கீ அமைப்புகள்", "कुकी सेटिंग्स"],
   "float.whatsapp": ["Chat on WhatsApp", "WhatsApp-இல் அரட்டை", "WhatsApp पर चैट करें"],
@@ -72,6 +108,29 @@ const DICT = {
   "cookie.settings": ["Cookie settings", "குக்கீ அமைப்புகள்", "कुकी सेटिंग्स"],
   "cookie.save": ["Save choices", "தேர்வுகளைச் சேமி", "पसंद सहेजें"],
   "cookie.policy": ["Privacy Policy", "தனியுரிமைக் கொள்கை", "गोपनीयता नीति"],
+  "cfp.title": [
+    "Our 7-step, CFP-style planning process",
+    "எங்கள் 7 படி, CFP பாணி திட்டமிடல் செயல்முறை",
+    "हमारी 7-चरणीय, CFP-शैली योजना प्रक्रिया",
+  ],
+  "cfp.intro": [
+    "Most people start with a product. We start with you. Every family we work with follows the same disciplined seven steps used in professional financial planning.",
+    "பெரும்பாலானோர் ஒரு தயாரிப்புடன் தொடங்குவார்கள். நாங்கள் உங்களிடமிருந்து தொடங்குகிறோம். தொழில்முறை நிதித் திட்டமிடலில் பயன்படுத்தப்படும் அதே ஏழு படிகளை ஒவ்வொரு குடும்பத்துடனும் பின்பற்றுகிறோம்.",
+    "ज़्यादातर लोग किसी प्रोडक्ट से शुरू करते हैं। हम आपसे शुरू करते हैं। हर परिवार के साथ हम वही सात चरण अपनाते हैं जो पेशेवर वित्तीय योजना में इस्तेमाल होते हैं।",
+  ],
+  "cfp.tag": [
+    "Plan first. Invest second.",
+    "முதலில் திட்டமிடுங்கள். பிறகு முதலீடு செய்யுங்கள்.",
+    "पहले योजना बनाएँ। फिर निवेश करें।",
+  ],
+  "cfp.cta": ["Start with step 1", "படி 1-இலிருந்து தொடங்குங்கள்", "चरण 1 से शुरू करें"],
+  "cfp.step": ["Step", "படி", "चरण"],
+  "cfp.note": [
+    "This is a planning process modelled on the 7-step framework used by CFP professionals. Finzen is an AMFI Registered Mutual Fund Distributor and this is general education and assistance, not investment advice.",
+    "இது CFP நிபுணர்கள் பயன்படுத்தும் 7 படி கட்டமைப்பை அடிப்படையாகக் கொண்ட திட்டமிடல் செயல்முறை. Finzen ஒரு AMFI பதிவு பெற்ற மியூச்சுவல் ஃபண்ட் விநியோகஸ்தர்; இது பொதுக் கல்வி மற்றும் உதவி மட்டுமே, முதலீட்டு ஆலோசனை அல்ல.",
+    "यह CFP पेशेवरों द्वारा इस्तेमाल किए जाने वाले 7-चरणीय ढाँचे पर आधारित योजना प्रक्रिया है। Finzen AMFI पंजीकृत म्यूचुअल फंड वितरक है और यह सामान्य शिक्षा व सहायता है, निवेश सलाह नहीं।",
+  ],
+  "hero.usp": ["7-step CFP-style planning", "7 படி CFP பாணி திட்டமிடல்", "7-चरणीय CFP-शैली योजना"],
 } as const satisfies Record<string, readonly [string, string, string]>;
 
 export type TKey = keyof typeof DICT;
@@ -101,7 +160,10 @@ export function LanguageProvider({ children }: { children: ReactNode }) {
       /* storage unavailable */
     }
   }, []);
-  const value = useMemo<Ctx>(() => ({ lang, setLang, t: (k) => DICT[k][INDEX[lang]] }), [lang, setLang]);
+  const value = useMemo<Ctx>(
+    () => ({ lang, setLang, t: (k) => DICT[k][INDEX[lang]] }),
+    [lang, setLang],
+  );
   return <LangContext.Provider value={value}>{children}</LangContext.Provider>;
 }
 

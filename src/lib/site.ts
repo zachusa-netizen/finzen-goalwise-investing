@@ -31,6 +31,9 @@ export type SiteSettings = {
     clients: number;
     sips: number;
     sip_book_lakh: number;
+    sip_inflow: number;
+    purchase_inflow: number;
+    folios: number;
     years: number;
     amcs: number;
     cities: number;
@@ -67,7 +70,19 @@ export const DEFAULT_SETTINGS: SiteSettings = {
     youtube: "",
     facebook: "",
   },
-  stats: { as_on: "DD-MMM-YYYY", aum_cr: 0, clients: 0, sips: 0, sip_book_lakh: 0, years: 0, amcs: 0, cities: 0 },
+  stats: {
+    as_on: "11-Dec-2026",
+    aum_cr: 10,
+    clients: 120,
+    sips: 188,
+    sip_book_lakh: 0,
+    sip_inflow: 740710,
+    purchase_inflow: 832500,
+    folios: 100,
+    years: 0,
+    amcs: 0,
+    cities: 0,
+  },
   trust: { arn: true, amfi: true, nism: true, experience: false, kyd: true },
   links: { invest_url: "https://www.mfuonline.com/", ga4_id: "", meta_pixel_id: "" },
   booking: { start: "10:00", end: "18:00", days: [1, 2, 3, 4, 5, 6], holidays: [] },
@@ -77,7 +92,10 @@ export type SettingsKey = keyof SiteSettings;
 export const SETTINGS_KEYS = Object.keys(DEFAULT_SETTINGS) as SettingsKey[];
 
 export function mergeSettings(rows: { key: string; value: unknown }[]): SiteSettings {
-  const out = structuredClone(DEFAULT_SETTINGS) as unknown as Record<string, Record<string, unknown>>;
+  const out = structuredClone(DEFAULT_SETTINGS) as unknown as Record<
+    string,
+    Record<string, unknown>
+  >;
   for (const row of rows) {
     const base = out[row.key];
     if (base && row.value && typeof row.value === "object") {
@@ -93,7 +111,8 @@ export function arnLine(c: SiteSettings["compliance"]): string {
     : `AMFI Registered Mutual Fund Distributor (${c.arn})`;
 }
 
-export const AMFI_ARN_LOOKUP = "https://www.amfiindia.com/locate-your-nearest-mutual-fund-distributor-details";
+export const AMFI_ARN_LOOKUP =
+  "https://www.amfiindia.com/locate-your-nearest-mutual-fund-distributor-details";
 
 export function fullDisclaimer(arn: string): string {
   return `Mutual Fund investments are subject to market risks, read all scheme related documents carefully. Past performance may or may not be sustained in the future and is not a guarantee of future returns. Finzen is an AMFI Registered Mutual Fund Distributor (${arn}) and is not a SEBI Registered Investment Adviser or Research Analyst. Finzen receives commission from Asset Management Companies for distribution of Regular Plans; investors may also invest directly in Direct Plans of any scheme, which have lower expense ratios and no distributor commission. Information on this website is for general education only and is not investment advice. Please consult scheme documents (SID/SAI/KIM) and your own advisers before investing. Calculators show illustrative figures only.`;
