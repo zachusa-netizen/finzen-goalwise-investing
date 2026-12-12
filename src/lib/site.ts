@@ -91,6 +91,15 @@ export const DEFAULT_SETTINGS: SiteSettings = {
 export type SettingsKey = keyof SiteSettings;
 export const SETTINGS_KEYS = Object.keys(DEFAULT_SETTINGS) as SettingsKey[];
 
+// The database seed stored placeholders ("ARN-XXXXXX", "[City]", 0). Those must not hide real defaults,
+// so placeholder strings, and 0 where the default is a positive number, are treated as "not set".
+const PLACEHOLDER = /X{3,}|DD[-/]|YYYY|\[[^\]]*\]/;
+function isUnset(value: unknown, fallback: unknown): boolean {
+  if (typeof value === "string") return PLACEHOLDER.test(value);
+  if (typeof value === "number") return value === 0 && typeof fallback === "number" && fallback > 0;
+  return false;
+}
+
 export function mergeSettings(rows: { key: string; value: unknown }[]): SiteSettings {
   const out = structuredClone(DEFAULT_SETTINGS) as unknown as Record<
     string,
@@ -99,7 +108,12 @@ export function mergeSettings(rows: { key: string; value: unknown }[]): SiteSett
   for (const row of rows) {
     const base = out[row.key];
     if (base && row.value && typeof row.value === "object") {
-      out[row.key] = { ...base, ...(row.value as Record<string, unknown>) };
+      const real = Object.fromEntries(
+        Object.entries(row.value as Record<string, unknown>).filter(
+          ([k, v]) => !isUnset(v, base[k]),
+        ),
+      );
+      out[row.key] = { ...base, ...real };
     }
   }
   return out as unknown as SiteSettings;
