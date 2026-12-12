@@ -2,6 +2,7 @@ export type SiteSettings = {
   compliance: {
     arn: string;
     euin: string;
+    holder: string;
     valid_till: string;
     sif: boolean;
     amfi_since: string;
@@ -41,8 +42,9 @@ export type SiteSettings = {
 
 export const DEFAULT_SETTINGS: SiteSettings = {
   compliance: {
-    arn: "ARN-XXXXXX",
-    euin: "EXXXXXX",
+    arn: "ARN-180148",
+    euin: "E363299",
+    holder: "John Zachariah John Abraham",
     valid_till: "DD/MM/YYYY",
     sif: false,
     amfi_since: "YYYY",
@@ -53,10 +55,10 @@ export const DEFAULT_SETTINGS: SiteSettings = {
     phone: "+91 90000 00000",
     whatsapp: "919000000000",
     email: "hello@finzen.example",
-    address: "[Registered office address], [City], Tamil Nadu, India",
+    address: "2/431 Kumaran Nagar, Subbulapuram, KV Nallur – 627753, Tamil Nadu, India",
     hours: "Monday to Saturday, 10:00 AM – 6:00 PM IST",
-    map_query: "Chennai, Tamil Nadu",
-    city: "[City]",
+    map_query: "Kumaran Nagar, Subbulapuram, KV Nallur, Tamil Nadu 627753, India",
+    city: "KV Nallur",
     support_name: "[Support contact name]",
     officer_name: "[Principal Officer name]",
     google_reviews_url: "",

@@ -1,7 +1,7 @@
 import { Link } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { Menu, MessageCircle, Moon, Phone, ShieldCheck, Sun } from "lucide-react";
-import logo from "@/assets/finzen-logo.png.asset.json";
+const LOGO_SRC = "/brand/finzen-logo.jpg";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 import { LANGS, useT, type TKey } from "@/lib/i18n";
@@ -19,7 +19,7 @@ const NAV = [
 ] as const satisfies readonly { to: string; k: TKey }[];
 
 export function Logo({ className = "h-9" }: { className?: string }) {
-  return <img src={logo.url} alt="Finzen, lifelong financial partner" width={160} height={72} className={`${className} w-auto dark:invert`} />;
+  return <img src={LOGO_SRC} alt="Finzen, lifelong financial partner" width={160} height={90} className={`${className} w-auto mix-blend-multiply dark:mix-blend-screen dark:invert`} />;
 }
 
 function LangSwitch() {
@@ -67,14 +67,14 @@ export function Header() {
   const { t } = useT();
   const [open, setOpen] = useState(false);
   return (
-    <header className="border-b border-border bg-background/95 backdrop-blur">
+    <header className="sticky top-0 z-40 border-b border-ink/10 bg-lime backdrop-blur dark:bg-background">
       <div className="container-page flex h-16 items-center justify-between gap-3">
         <Link to="/" aria-label="Finzen home" className="shrink-0">
-          <Logo />
+          <Logo className="h-12" />
         </Link>
         <nav aria-label="Main" className="hidden items-center gap-1 xl:flex">
           {NAV.map((n) => (
-            <Link key={n.to} to={n.to} activeOptions={{ exact: n.to === "/" }} className="rounded-full px-3 py-2 text-sm font-medium text-muted-foreground transition-colors hover:text-foreground data-[status=active]:bg-lime data-[status=active]:text-ink">
+            <Link key={n.to} to={n.to} activeOptions={{ exact: n.to === "/" }} className="rounded-full px-3 py-2 text-sm font-medium text-ink/75 transition-colors hover:text-ink data-[status=active]:bg-ink data-[status=active]:text-lime dark:text-muted-foreground dark:hover:text-foreground dark:data-[status=active]:bg-lime dark:data-[status=active]:text-ink">
               {t(n.k)}
             </Link>
           ))}
@@ -171,9 +171,9 @@ export function Footer() {
       <div className="container-page grid gap-10 py-14 md:grid-cols-2 lg:grid-cols-4">
         <div>
           <div className="inline-block rounded-2xl bg-lime px-4 py-3">
-            <img src={logo.url} alt="Finzen" width={140} height={63} loading="lazy" className="h-10 w-auto" />
+            <img src={LOGO_SRC} alt="Finzen" width={140} height={79} loading="lazy" className="h-14 w-auto mix-blend-multiply" />
           </div>
-          <p className="mt-4 text-sm text-background/80 dark:text-muted-foreground">{t("arn.registered")} ({compliance.arn})</p>
+          <p className="mt-4 text-sm text-background/80 dark:text-muted-foreground">{compliance.holder}<br />{t("arn.registered")} ({compliance.arn})<br />EUIN: {compliance.euin}</p>
           {socials.length > 0 && (
             <ul className="mt-4 flex flex-wrap gap-3">
               {socials.map((k) => (

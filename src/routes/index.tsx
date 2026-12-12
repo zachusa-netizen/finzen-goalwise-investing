@@ -2,6 +2,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { ArrowRight, BadgeCheck } from "lucide-react";
 import hero from "@/assets/finzen-hero.jpg.asset.json";
 import { Card, Counter, CtaBand, Note, Section } from "@/components/site/Bits";
+import { CfpProcess } from "@/components/site/CfpProcess";
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
 import { Button } from "@/components/ui/button";
 import { CALCULATORS } from "@/lib/calculators";
@@ -17,6 +18,9 @@ export const Route = createFileRoute("/")({
     meta: seo("Plan Your Goals. Invest with Discipline", "Finzen is an AMFI Registered Mutual Fund Distributor helping families invest in mutual funds around their goals."),
     links: [{ rel: "canonical", href: "/" }],
     scripts: [{
+      type: "application/ld+json",
+      children: JSON.stringify({ "@context": "https://schema.org", "@type": "FinancialService", name: "Finzen", slogan: "Lifelong financial partner", founder: { "@type": "Person", name: "John Zachariah John Abraham" }, address: { "@type": "PostalAddress", streetAddress: "2/431 Kumaran Nagar, Subbulapuram, KV Nallur", postalCode: "627753", addressRegion: "Tamil Nadu", addressCountry: "IN" } }),
+    }, {
       type: "application/ld+json",
       children: JSON.stringify({ "@context": "https://schema.org", "@type": "FAQPage", mainEntity: FAQS.map((f) => ({ "@type": "Question", name: f.q, acceptedAnswer: { "@type": "Answer", text: f.a } })) }),
     }],
@@ -72,7 +76,9 @@ function Index() {
         </ul>
       </section>
 
-      <Section title={t("sec.stats")}>
+      <CfpProcess />
+
+      <Section title={t("sec.stats")} className="bg-muted">
         <dl className="grid grid-cols-2 gap-4 md:grid-cols-4">
           {figures.map(([label, value, pre, suf]) => (
             <Card key={label} className="p-5">
