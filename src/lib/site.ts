@@ -80,7 +80,7 @@ export const DEFAULT_SETTINGS: SiteSettings = {
     purchase_inflow: 832500,
     folios: 150,
     years: 5,
-    amcs: 20,
+    amcs: 38,
     cities: 50,
   },
   trust: { arn: true, amfi: true, nism: true, experience: false, kyd: true },

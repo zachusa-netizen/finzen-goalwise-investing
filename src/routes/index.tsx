@@ -2,6 +2,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { ArrowRight, BadgeCheck } from "lucide-react";
 import hero from "@/assets/finzen-hero.jpg.asset.json";
 import { Card, Counter, CtaBand, Note, Section } from "@/components/site/Bits";
+import { AmcStrip } from "@/components/site/AmcStrip";
 import { CfpProcess } from "@/components/site/CfpProcess";
 import {
   Accordion,
@@ -254,19 +255,10 @@ function Index() {
       </Section>
 
       <Section title={t("sec.partners")} className="bg-muted">
-        <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
-          {Array.from({ length: 6 }, (_, i) => (
-            <li
-              key={i}
-              className="flex h-16 items-center justify-center rounded-2xl border border-dashed border-border bg-card text-sm text-muted-foreground"
-            >
-              AMC partner {i + 1}
-            </li>
-          ))}
-        </ul>
+        <AmcStrip />
         <p className="mt-4 text-xs text-muted-foreground">
-          Logos are property of respective AMCs. Finzen is not affiliated with, endorsed by or an
-          agent of any single AMC unless stated.
+          Names and logos are property of the respective AMCs. Finzen is not affiliated with,
+          endorsed by or an agent of any single AMC unless stated.
         </p>
       </Section>
 
