@@ -71,7 +71,7 @@ function About() {
                   key={h}
                   className="rounded-full border-2 border-ink bg-lime px-3 py-1 text-sm font-semibold text-ink"
                 >
-                  {h}
+                  {t(h)}
                 </li>
               ))}
             </ul>
