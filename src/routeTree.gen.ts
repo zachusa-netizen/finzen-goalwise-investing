@@ -11,10 +11,12 @@
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as AboutRouteImport } from './routes/about'
+import { Route as AdminRouteImport } from './routes/admin'
 import { Route as ContactRouteImport } from './routes/contact'
 import { Route as GrievanceRouteImport } from './routes/grievance'
 import { Route as InvestRouteImport } from './routes/invest'
 import { Route as ServicesRouteImport } from './routes/services'
+import { Route as SitemapRouteImport } from './routes/sitemap'
 import { Route as TestimonialsRouteImport } from './routes/testimonials'
 import { Route as CalculatorsIndexRouteImport } from './routes/calculators.index'
 import { Route as CalculatorsSlugRouteImport } from './routes/calculators.$slug'
@@ -30,6 +32,11 @@ const IndexRoute = IndexRouteImport.update({
 const AboutRoute = AboutRouteImport.update({
   id: '/about',
   path: '/about',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AdminRoute = AdminRouteImport.update({
+  id: '/admin',
+  path: '/admin',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ContactRoute = ContactRouteImport.update({
@@ -50,6 +57,11 @@ const InvestRoute = InvestRouteImport.update({
 const ServicesRoute = ServicesRouteImport.update({
   id: '/services',
   path: '/services',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SitemapRoute = SitemapRouteImport.update({
+  id: '/sitemap',
+  path: '/sitemap',
   getParentRoute: () => rootRouteImport,
 } as any)
 const TestimonialsRoute = TestimonialsRouteImport.update({
@@ -86,10 +98,12 @@ const LegalPageRoute = LegalPageRouteImport.update({
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/about': typeof AboutRoute
+  '/admin': typeof AdminRoute
   '/contact': typeof ContactRoute
   '/grievance': typeof GrievanceRoute
   '/invest': typeof InvestRoute
   '/services': typeof ServicesRoute
+  '/sitemap': typeof SitemapRoute
   '/testimonials': typeof TestimonialsRoute
   '/calculators/$slug': typeof CalculatorsSlugRoute
   '/learn/$slug': typeof LearnSlugRoute
@@ -100,10 +114,12 @@ export interface FileRoutesByFullPath {
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/about': typeof AboutRoute
+  '/admin': typeof AdminRoute
   '/contact': typeof ContactRoute
   '/grievance': typeof GrievanceRoute
   '/invest': typeof InvestRoute
   '/services': typeof ServicesRoute
+  '/sitemap': typeof SitemapRoute
   '/testimonials': typeof TestimonialsRoute
   '/calculators/$slug': typeof CalculatorsSlugRoute
   '/learn/$slug': typeof LearnSlugRoute
@@ -115,10 +131,12 @@ export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/about': typeof AboutRoute
+  '/admin': typeof AdminRoute
   '/contact': typeof ContactRoute
   '/grievance': typeof GrievanceRoute
   '/invest': typeof InvestRoute
   '/services': typeof ServicesRoute
+  '/sitemap': typeof SitemapRoute
   '/testimonials': typeof TestimonialsRoute
   '/calculators/$slug': typeof CalculatorsSlugRoute
   '/learn/$slug': typeof LearnSlugRoute
@@ -131,10 +149,12 @@ export interface FileRouteTypes {
   fullPaths:
     | '/'
     | '/about'
+    | '/admin'
     | '/contact'
     | '/grievance'
     | '/invest'
     | '/services'
+    | '/sitemap'
     | '/testimonials'
     | '/calculators/$slug'
     | '/learn/$slug'
@@ -145,10 +165,12 @@ export interface FileRouteTypes {
   to:
     | '/'
     | '/about'
+    | '/admin'
     | '/contact'
     | '/grievance'
     | '/invest'
     | '/services'
+    | '/sitemap'
     | '/testimonials'
     | '/calculators/$slug'
     | '/learn/$slug'
@@ -159,10 +181,12 @@ export interface FileRouteTypes {
     | '__root__'
     | '/'
     | '/about'
+    | '/admin'
     | '/contact'
     | '/grievance'
     | '/invest'
     | '/services'
+    | '/sitemap'
     | '/testimonials'
     | '/calculators/$slug'
     | '/learn/$slug'
@@ -174,10 +198,12 @@ export interface FileRouteTypes {
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   AboutRoute: typeof AboutRoute
+  AdminRoute: typeof AdminRoute
   ContactRoute: typeof ContactRoute
   GrievanceRoute: typeof GrievanceRoute
   InvestRoute: typeof InvestRoute
   ServicesRoute: typeof ServicesRoute
+  SitemapRoute: typeof SitemapRoute
   TestimonialsRoute: typeof TestimonialsRoute
   CalculatorsSlugRoute: typeof CalculatorsSlugRoute
   LearnSlugRoute: typeof LearnSlugRoute
@@ -200,6 +226,13 @@ declare module '@tanstack/react-router' {
       path: '/about'
       fullPath: '/about'
       preLoaderRoute: typeof AboutRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/admin': {
+      id: '/admin'
+      path: '/admin'
+      fullPath: '/admin'
+      preLoaderRoute: typeof AdminRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/contact': {
@@ -228,6 +261,13 @@ declare module '@tanstack/react-router' {
       path: '/services'
       fullPath: '/services'
       preLoaderRoute: typeof ServicesRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/sitemap': {
+      id: '/sitemap'
+      path: '/sitemap'
+      fullPath: '/sitemap'
+      preLoaderRoute: typeof SitemapRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/testimonials': {
@@ -278,10 +318,12 @@ declare module '@tanstack/react-router' {
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AboutRoute: AboutRoute,
+  AdminRoute: AdminRoute,
   ContactRoute: ContactRoute,
   GrievanceRoute: GrievanceRoute,
   InvestRoute: InvestRoute,
   ServicesRoute: ServicesRoute,
+  SitemapRoute: SitemapRoute,
   TestimonialsRoute: TestimonialsRoute,
   CalculatorsSlugRoute: CalculatorsSlugRoute,
   LearnSlugRoute: LearnSlugRoute,
