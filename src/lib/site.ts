@@ -48,16 +48,16 @@ export const DEFAULT_SETTINGS: SiteSettings = {
     arn: "ARN-180148",
     euin: "E363299",
     holder: "John Zachariah John Abraham",
-    valid_till: "DD/MM/YYYY",
+    valid_till: "11/06/2027",
     sif: false,
-    amfi_since: "YYYY",
+    amfi_since: "2021",
     nism_cert: "NISM-XXXXXXXX",
     compensation_note: "No compensation was paid for these testimonials.",
   },
   contact: {
-    phone: "+91 90000 00000",
-    whatsapp: "919000000000",
-    email: "hello@finzen.example",
+    phone: "+91 8939770244",
+    whatsapp: "918939770244",
+    email: "buildwealthfinzen@gmail.com",
     address: "2/431 Kumaran Nagar, Subbulapuram, KV Nallur – 627753, Tamil Nadu, India",
     hours: "Monday to Saturday, 10:00 AM – 6:00 PM IST",
     map_query: "Kumaran Nagar, Subbulapuram, KV Nallur, Tamil Nadu 627753, India",
@@ -75,13 +75,13 @@ export const DEFAULT_SETTINGS: SiteSettings = {
     aum_cr: 10,
     clients: 120,
     sips: 188,
-    sip_book_lakh: 0,
+    sip_book_lakh: 8,
     sip_inflow: 740710,
     purchase_inflow: 832500,
-    folios: 100,
-    years: 0,
-    amcs: 0,
-    cities: 0,
+    folios: 150,
+    years: 5,
+    amcs: 20,
+    cities: 50,
   },
   trust: { arn: true, amfi: true, nism: true, experience: false, kyd: true },
   links: { invest_url: "https://www.mfuonline.com/", ga4_id: "", meta_pixel_id: "" },
@@ -91,7 +91,7 @@ export const DEFAULT_SETTINGS: SiteSettings = {
 export type SettingsKey = keyof SiteSettings;
 export const SETTINGS_KEYS = Object.keys(DEFAULT_SETTINGS) as SettingsKey[];
 
-// The database seed stored placeholders ("ARN-XXXXXX", "[City]", 0). Those must not hide real defaults,
+// The database seed stored placeholders ("ARN-180148", "[City]", 10). Those must not hide real defaults,
 // so placeholder strings, and 0 where the default is a positive number, are treated as "not set".
 const PLACEHOLDER = /X{3,}|DD[-/]|YYYY|\[[^\]]*\]/;
 function isUnset(value: unknown, fallback: unknown): boolean {
