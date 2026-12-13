@@ -18,6 +18,7 @@ import { Route as InvestRouteImport } from './routes/invest'
 import { Route as ServicesRouteImport } from './routes/services'
 import { Route as SitemapRouteImport } from './routes/sitemap'
 import { Route as TestimonialsRouteImport } from './routes/testimonials'
+import { Route as BookingTokenRouteImport } from './routes/booking.$token'
 import { Route as CalculatorsIndexRouteImport } from './routes/calculators.index'
 import { Route as CalculatorsSlugRouteImport } from './routes/calculators.$slug'
 import { Route as LearnIndexRouteImport } from './routes/learn.index'
@@ -69,6 +70,11 @@ const TestimonialsRoute = TestimonialsRouteImport.update({
   path: '/testimonials',
   getParentRoute: () => rootRouteImport,
 } as any)
+const BookingTokenRoute = BookingTokenRouteImport.update({
+  id: '/booking/$token',
+  path: '/booking/$token',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const CalculatorsIndexRoute = CalculatorsIndexRouteImport.update({
   id: '/calculators/',
   path: '/calculators/',
@@ -105,6 +111,7 @@ export interface FileRoutesByFullPath {
   '/services': typeof ServicesRoute
   '/sitemap': typeof SitemapRoute
   '/testimonials': typeof TestimonialsRoute
+  '/booking/$token': typeof BookingTokenRoute
   '/calculators/$slug': typeof CalculatorsSlugRoute
   '/learn/$slug': typeof LearnSlugRoute
   '/legal/$page': typeof LegalPageRoute
@@ -121,6 +128,7 @@ export interface FileRoutesByTo {
   '/services': typeof ServicesRoute
   '/sitemap': typeof SitemapRoute
   '/testimonials': typeof TestimonialsRoute
+  '/booking/$token': typeof BookingTokenRoute
   '/calculators/$slug': typeof CalculatorsSlugRoute
   '/learn/$slug': typeof LearnSlugRoute
   '/legal/$page': typeof LegalPageRoute
@@ -138,6 +146,7 @@ export interface FileRoutesById {
   '/services': typeof ServicesRoute
   '/sitemap': typeof SitemapRoute
   '/testimonials': typeof TestimonialsRoute
+  '/booking/$token': typeof BookingTokenRoute
   '/calculators/$slug': typeof CalculatorsSlugRoute
   '/learn/$slug': typeof LearnSlugRoute
   '/legal/$page': typeof LegalPageRoute
@@ -156,6 +165,7 @@ export interface FileRouteTypes {
     | '/services'
     | '/sitemap'
     | '/testimonials'
+    | '/booking/$token'
     | '/calculators/$slug'
     | '/learn/$slug'
     | '/legal/$page'
@@ -172,6 +182,7 @@ export interface FileRouteTypes {
     | '/services'
     | '/sitemap'
     | '/testimonials'
+    | '/booking/$token'
     | '/calculators/$slug'
     | '/learn/$slug'
     | '/legal/$page'
@@ -188,6 +199,7 @@ export interface FileRouteTypes {
     | '/services'
     | '/sitemap'
     | '/testimonials'
+    | '/booking/$token'
     | '/calculators/$slug'
     | '/learn/$slug'
     | '/legal/$page'
@@ -205,6 +217,7 @@ export interface RootRouteChildren {
   ServicesRoute: typeof ServicesRoute
   SitemapRoute: typeof SitemapRoute
   TestimonialsRoute: typeof TestimonialsRoute
+  BookingTokenRoute: typeof BookingTokenRoute
   CalculatorsSlugRoute: typeof CalculatorsSlugRoute
   LearnSlugRoute: typeof LearnSlugRoute
   LegalPageRoute: typeof LegalPageRoute
@@ -277,6 +290,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof TestimonialsRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/booking/$token': {
+      id: '/booking/$token'
+      path: '/booking/$token'
+      fullPath: '/booking/$token'
+      preLoaderRoute: typeof BookingTokenRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/calculators/': {
       id: '/calculators/'
       path: '/calculators'
@@ -325,6 +345,7 @@ const rootRouteChildren: RootRouteChildren = {
   ServicesRoute: ServicesRoute,
   SitemapRoute: SitemapRoute,
   TestimonialsRoute: TestimonialsRoute,
+  BookingTokenRoute: BookingTokenRoute,
   CalculatorsSlugRoute: CalculatorsSlugRoute,
   LearnSlugRoute: LearnSlugRoute,
   LegalPageRoute: LegalPageRoute,

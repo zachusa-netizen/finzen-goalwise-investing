@@ -1,4 +1,4 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { useState } from "react";
@@ -56,7 +56,7 @@ function Booking() {
   const today = istToday();
   const [day, setDay] = useState("");
   const [time, setTime] = useState("");
-  const [booked, setBooked] = useState<{ day: string; time: string; mode: string } | null>(null);
+  const [booked, setBooked] = useState<{ day: string; time: string; mode: string; token: string } | null>(null);
   const fetchSlots = useServerFn(getBookedSlots);
   const send = useServerFn(submitBooking);
   const ok = day !== "" && isBookableDay(day, booking, today);
@@ -88,7 +88,7 @@ function Booking() {
       submitLabel="Request this slot"
       onSubmit={async (data) => {
         const res = await send({ data });
-        if (res.ok) setBooked({ day: data.day, time: data.time, mode: data.mode });
+        if (res.ok) setBooked({ day: data.day, time: data.time, mode: data.mode, token: res.token });
         else void taken.refetch();
         return res;
       }}
@@ -99,8 +99,17 @@ function Booking() {
             received.
           </p>
           <p className="mt-1">
-            We will confirm it with you. To change or cancel, please call or write to us.
+            We will confirm it with you. Keep the link below to change or cancel this call.
           </p>
+          {booked && (
+            <Link
+              to="/booking/$token"
+              params={{ token: booked.token }}
+              className="mt-2 inline-block font-medium underline"
+            >
+              Manage or cancel this booking
+            </Link>
+          )}
           <Button variant="outline" size="sm" className="mt-3 rounded-full" onClick={download}>
             Add to calendar (.ics)
           </Button>

@@ -57,7 +57,7 @@ export const DEFAULT_SETTINGS: SiteSettings = {
   contact: {
     phone: "+91 89397 70244",
     whatsapp: "918939770244",
-    email: "buildwithfinzen@gmail.com",
+    email: "buildwealthfinzen@gmail.com",
     address: "2/431 Kumaran Nagar, Subbulapuram, KV Nallur – 627753, Tamil Nadu, India",
     hours: "Monday to Saturday, 10:00 AM – 6:00 PM IST",
     map_query: "Kumaran Nagar, Subbulapuram, KV Nallur, Tamil Nadu 627753, India",

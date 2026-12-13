@@ -34,7 +34,7 @@ describe("mergeSettings", () => {
     ]);
     expect(s.contact.phone).toBe("+91 89397 70244");
     expect(s.contact.whatsapp).toBe("918939770244");
-    expect(s.contact.email).toBe("buildwithfinzen@gmail.com");
+    expect(s.contact.email).toBe("buildwealthfinzen@gmail.com");
   });
 });
 

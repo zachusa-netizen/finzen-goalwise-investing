@@ -35,3 +35,4 @@ use the editor.
 - Calculators are data in `src/lib/calculators.ts`, rendered by one route; tax rates live only in `src/lib/tax-config.ts`. Why: one place to update when law changes.
 - UI strings that need translation go in `src/lib/i18n.tsx` as [English, Tamil, Hindi]. Why: three-language toggle.
 - Prohibited-term checks use `findProhibited` in `src/lib/compliance.ts`. Why: distributor compliance wording.
+- Admin signs in with Google through `lovable.auth.signInWithOAuth` on `/admin`; access comes from the `admin_emails` table via the signup trigger, never from client checks alone. Why: owner uses a Gmail account, no passwords to manage.

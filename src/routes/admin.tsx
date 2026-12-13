@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Textarea } from "@/components/ui/textarea";
+import { lovable } from "@/integrations/lovable";
 import { supabase } from "@/integrations/supabase/client";
 import { findProhibited } from "@/lib/compliance";
 import { DEFAULT_SETTINGS, SETTINGS_KEYS } from "@/lib/site";
@@ -24,42 +25,35 @@ type Row = any;
 const db = supabase as any;
 
 function Login({ onDone }: { onDone: () => void }) {
-  const [email, setEmail] = useState("");
-  const [password, setPassword] = useState("");
   const [busy, setBusy] = useState(false);
   const submit = async () => {
     setBusy(true);
-    const { error } = await supabase.auth.signInWithPassword({ email, password });
+    const result = await lovable.auth.signInWithOAuth("google", {
+      redirect_uri: `${window.location.origin}/admin`,
+    });
+    if ("redirected" in result && result.redirected) return;
     setBusy(false);
-    if (error) toast.error("Sign-in failed. Check your email and password.");
+    if (result.error) toast.error("Sign-in failed. Please try again.");
     else onDone();
   };
   return (
     <Section title="Admin sign in">
       <Card className="max-w-md space-y-3">
-        <label className="block text-sm font-medium">
-          Email
-          <Input
-            type="email"
-            autoComplete="username"
-            value={email}
-            onChange={(e) => setEmail(e.target.value)}
-          />
-        </label>
-        <label className="block text-sm font-medium">
-          Password
-          <Input
-            type="password"
-            autoComplete="current-password"
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-          />
-        </label>
-        <Button className="rounded-full" disabled={busy || !email || !password} onClick={submit}>
-          Sign in
+        <Button
+          disabled={busy}
+          onClick={submit}
+          className="h-10 gap-2.5 rounded-full border border-[#747775] bg-white px-3 text-sm font-medium text-[#1F1F1F] hover:bg-[#F2F2F2]"
+        >
+          <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24">
+            <path fill="#4285F4" d="M23.49 12.27c0-.79-.07-1.54-.19-2.27H12v4.51h6.47c-.29 1.48-1.14 2.73-2.4 3.58v3h3.86c2.26-2.09 3.56-5.17 3.56-8.82z" />
+            <path fill="#34A853" d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.86-3c-1.08.72-2.45 1.16-4.07 1.16-3.13 0-5.78-2.11-6.73-4.96H1.29v3.09C3.26 21.3 7.31 24 12 24z" />
+            <path fill="#FBBC05" d="M5.27 14.29c-.25-.72-.38-1.49-.38-2.29s.14-1.57.38-2.29V6.62H1.29C.47 8.24 0 10.06 0 12s.47 3.76 1.29 5.38l3.98-3.09z" />
+            <path fill="#EA4335" d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.31 0 3.26 2.7 1.29 6.62l3.98 3.09c.95-2.85 3.6-4.96 6.73-4.96z" />
+          </svg>
+          Sign in with Google
         </Button>
         <p className="text-xs text-muted-foreground">
-          Only emails listed in the admin_emails table get admin access.
+          Only Google accounts on Finzen's admin list get access.
         </p>
       </Card>
     </Section>
@@ -230,6 +224,161 @@ function Testimonials() {
   );
 }
 
+const CATEGORIES = [
+  "Basics",
+  "SIP",
+  "Tax",
+  "Retirement",
+  "Goal Planning",
+  "Debt Funds",
+  "Market Myths",
+  "Regulatory Updates",
+];
+const BLANK_POST = {
+  title: "",
+  slug: "",
+  category: "Basics",
+  excerpt: "",
+  body: "",
+  author: "Finzen Team",
+  reading_minutes: 4,
+  published: false,
+};
+
+function Articles() {
+  const [rows, setRows] = useState<Row[]>([]);
+  const [edit, setEdit] = useState<Row | null>(null);
+  const load = useCallback(async () => {
+    const { data, error } = await db
+      .from("posts")
+      .select("*")
+      .order("published_at", { ascending: false });
+    if (error) toast.error(error.message);
+    else setRows(data ?? []);
+  }, []);
+  useEffect(() => {
+    void load();
+  }, [load]);
+  const save = async () => {
+    if (!edit) return;
+    const slug = String(edit.slug || edit.title)
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, "-")
+      .replace(/^-|-$/g, "");
+    if (!edit.title || !slug) {
+      toast.error("Add a title first.");
+      return;
+    }
+    const flags = findProhibited(`${edit.title} ${edit.excerpt} ${edit.body}`);
+    if (edit.published && flags.length) {
+      toast.error(`Reword before publishing. Flagged terms: ${flags.join(", ")}`);
+      return;
+    }
+    const row = { ...edit, slug, reading_minutes: Number(edit.reading_minutes) || 4 };
+    const { error } = edit.id
+      ? await db.from("posts").update(row).eq("id", edit.id)
+      : await db.from("posts").insert(row);
+    if (error) toast.error(error.message);
+    else {
+      toast.success("Article saved.");
+      setEdit(null);
+      void load();
+    }
+  };
+  if (edit) {
+    const set = (k: string, v: unknown) => setEdit({ ...edit, [k]: v });
+    const flags = findProhibited(`${edit.title} ${edit.excerpt} ${edit.body}`);
+    return (
+      <div className="max-w-3xl space-y-3">
+        <label className="block text-sm font-medium">
+          Title
+          <Input value={edit.title} onChange={(e) => set("title", e.target.value)} />
+        </label>
+        <div className="grid gap-3 sm:grid-cols-3">
+          <label className="block text-sm font-medium">
+            Category
+            <select
+              className="mt-1 block h-9 w-full rounded-md border border-input bg-background px-2"
+              value={edit.category}
+              onChange={(e) => set("category", e.target.value)}
+            >
+              {CATEGORIES.map((c) => (
+                <option key={c}>{c}</option>
+              ))}
+            </select>
+          </label>
+          <label className="block text-sm font-medium">
+            Author
+            <Input value={edit.author} onChange={(e) => set("author", e.target.value)} />
+          </label>
+          <label className="block text-sm font-medium">
+            Reading time (minutes)
+            <Input
+              type="number"
+              min={1}
+              value={edit.reading_minutes}
+              onChange={(e) => set("reading_minutes", e.target.value)}
+            />
+          </label>
+        </div>
+        <label className="block text-sm font-medium">
+          Short summary
+          <Textarea value={edit.excerpt} onChange={(e) => set("excerpt", e.target.value)} />
+        </label>
+        <label className="block text-sm font-medium">
+          Article text (leave a blank line between paragraphs; start a line with ## for a heading)
+          <Textarea
+            className="min-h-72"
+            value={edit.body}
+            onChange={(e) => set("body", e.target.value)}
+          />
+        </label>
+        {flags.length > 0 && (
+          <p className="text-sm font-medium text-destructive">
+            Compliance flag: {flags.join(", ")}
+          </p>
+        )}
+        <label className="flex items-center gap-2 text-sm">
+          <input
+            type="checkbox"
+            checked={Boolean(edit.published)}
+            onChange={(e) => set("published", e.target.checked)}
+          />{" "}
+          Published on the website
+        </label>
+        <div className="flex gap-2">
+          <Button className="rounded-full" onClick={save}>
+            Save article
+          </Button>
+          <Button variant="outline" className="rounded-full" onClick={() => setEdit(null)}>
+            Back
+          </Button>
+        </div>
+      </div>
+    );
+  }
+  return (
+    <div className="space-y-3">
+      <Button className="rounded-full" onClick={() => setEdit({ ...BLANK_POST })}>
+        New article
+      </Button>
+      {rows.map((r) => (
+        <Card key={String(r.id)} className="flex flex-wrap items-center justify-between gap-3">
+          <div className="min-w-0">
+            <p className="font-medium">{String(r.title)}</p>
+            <p className="text-sm text-muted-foreground">
+              {String(r.category)} · {String(r.published_at)} · {r.published ? "Published" : "Draft"}
+            </p>
+          </div>
+          <Button variant="outline" size="sm" className="rounded-full" onClick={() => setEdit(r)}>
+            Edit
+          </Button>
+        </Card>
+      ))}
+    </div>
+  );
+}
+
 function SettingsEditor() {
   const [key, setKey] = useState<string>(SETTINGS_KEYS[0] ?? "compliance");
   const [text, setText] = useState("");
@@ -381,7 +530,7 @@ function Admin() {
     <Section title="Admin">
       <Tabs defaultValue="leads">
         <TabsList className="mb-6 h-auto flex-wrap justify-start gap-1 rounded-2xl">
-          {["leads", "bookings", "tickets", "testimonials", "settings", "checker", "audit"].map(
+          {["leads", "bookings", "tickets", "testimonials", "articles", "settings", "checker", "audit"].map(
             (t) => (
               <TabsTrigger key={t} value={t} className="rounded-xl capitalize">
                 {t === "checker" ? "Content checker" : t === "audit" ? "Audit log" : t}
@@ -412,6 +561,9 @@ function Admin() {
         </TabsContent>
         <TabsContent value="testimonials">
           <Testimonials />
+        </TabsContent>
+        <TabsContent value="articles">
+          <Articles />
         </TabsContent>
         <TabsContent value="settings">
           <SettingsEditor />
