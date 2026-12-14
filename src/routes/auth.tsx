@@ -76,8 +76,8 @@ function AuthPage() {
     <>
       <PageHero
         eyebrow="Investor portal"
-        title="Your goals and net worth in one place"
-        intro="Sign in to keep track of your goals and what you own and owe. Finzen never asks for OTPs, PINs or bank passwords."
+        title="Sign in to your Finzen account"
+        intro="Finzen never asks for OTPs, PINs or bank passwords."
       />
       <Section>
         <Card className="mx-auto max-w-md space-y-5">
