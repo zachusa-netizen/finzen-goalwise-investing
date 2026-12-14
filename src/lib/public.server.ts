@@ -63,6 +63,8 @@ export async function loadPost(slug: string) {
 }
 
 export async function loadBookedSlots(day: string): Promise<string[]> {
-  const { data } = await publicClient().rpc("booked_slots", { _day: day });
+  // Server-only lookup: visitors cannot call booked_slots directly.
+  const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+  const { data } = await supabaseAdmin.rpc("booked_slots", { _day: day });
   return (data ?? []) as string[];
 }

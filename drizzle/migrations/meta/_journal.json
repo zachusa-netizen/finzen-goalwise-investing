@@ -15,6 +15,13 @@
       "when": 1797207665399,
       "tag": "0001_investor_portal",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1797272706177,
+      "tag": "0002_tighten_function_and_settings_access",
+      "breakpoints": true
     }
   ]
 }
