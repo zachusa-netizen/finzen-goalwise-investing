@@ -21,6 +21,8 @@ const MAIN = [
   ["/testimonials", "Testimonials"],
   ["/contact", "Contact & booking"],
   ["/invest", "Invest online"],
+  ["/portfolio-score", "Portfolio health score"],
+  ["/auth", "Investor login"],
   ["/grievance", "Grievance redressal"],
 ] as const;
 

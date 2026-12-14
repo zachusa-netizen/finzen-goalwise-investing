@@ -23,6 +23,9 @@ export const LEGAL: Record<string, LegalDoc> = {
         p: [
           "When you send an enquiry, book a call, raise a service request or share feedback, we collect your name, mobile number, email, city and the message you write. We use it only to respond to you, schedule calls and service your request.",
           "We do not collect PAN, Aadhaar, bank details, passwords, PINs or OTPs on this website. Never share OTP, PIN or passwords. Finzen never asks for these.",
+          "If you create an investor account, we keep your sign-in email, the name, mobile number and city you save, and the goals and net-worth figures you enter, so that you can see them again. You can change or remove them in the portal, or ask us to erase your account.",
+          "When you choose a Consolidated Account Statement for the portfolio health score or reports, the file is read inside your own browser. It is not uploaded to Finzen and is not kept; the PAN, address and contact details in it are not read into any record. If the file is password-protected, the password is used only on your device to open it.",
+          "Requests about fixed deposits or unlisted shares are stored as enquiries with the same details as any other enquiry.",
         ],
       },
       {

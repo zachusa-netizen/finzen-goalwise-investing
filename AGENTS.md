@@ -36,3 +36,6 @@ use the editor.
 - UI strings that need translation go in `src/lib/i18n.tsx` as [English, Tamil, Hindi]. Why: three-language toggle.
 - Prohibited-term checks use `findProhibited` in `src/lib/compliance.ts`. Why: distributor compliance wording.
 - Admin signs in with Google through `lovable.auth.signInWithOAuth` on `/admin`; access comes from the `admin_emails` table via the signup trigger, never from client checks alone. Why: owner uses a Gmail account, no passwords to manage.
+- Investors sign in on `/auth` (Google or email); their pages live under `src/routes/_authenticated/` and read/write `profiles`, `goals`, `net_worth_items` from the browser under owner-only RLS. Why: each investor sees only their own data.
+- Account statements (CAS) are parsed in the browser only: `src/lib/cas-pdf.ts` (pdf.js, dynamic import) feeds text lines to the pure `src/lib/cas.ts`; never send the file, its text or PAN to a server or table. Why: owner decision "read, not kept".
+- Invest requests and FD / Pre-IPO enquiries go to the `leads` table with kind `invest` via `submitInvest`; no order or payment code. Why: orders happen on the official platform.

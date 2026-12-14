@@ -26,6 +26,18 @@ const DICT = {
   "nav.contact": ["Contact", "தொடர்புக்கு", "संपर्क करें"],
   "nav.invest": ["Invest Online", "ஆன்லைனில் முதலீடு", "ऑनलाइन निवेश"],
   "nav.menu": ["Menu", "மெனு", "मेन्यू"],
+  "nav.login": ["Investor login", "முதலீட்டாளர் உள்நுழைவு", "निवेशक लॉगिन"],
+  "nav.portal": ["My portal", "எனது போர்டல்", "मेरा पोर्टल"],
+  "nav.score": [
+    "Portfolio health score",
+    "போர்ட்ஃபோலியோ ஆரோக்கிய மதிப்பெண்",
+    "पोर्टफोलियो हेल्थ स्कोर",
+  ],
+  "foot.channel": [
+    "Follow our WhatsApp Channel",
+    "எங்கள் WhatsApp சேனலைப் பின்தொடருங்கள்",
+    "हमारा WhatsApp चैनल फ़ॉलो करें",
+  ],
   "cta.call": ["Book a Free Call", "இலவச கால் புக் செய்யுங்கள்", "फ्री कॉल बुक करें"],
   "cta.consult": ["Book a Free Consultation", "இலவச உரையாடலுக்கு புக் செய்யுங்கள்", "मुफ़्त बातचीत बुक करें"],
   "cta.sip": ["Try our SIP Calculator", "SIP கால்குலேட்டரைப் பாருங்கள்", "SIP कैलकुलेटर आज़माएँ"],

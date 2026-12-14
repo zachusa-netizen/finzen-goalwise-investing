@@ -65,3 +65,24 @@ export function incomeTax(grossIncome: number, regime: "old" | "new", deductions
   if (taxable <= cfg.rebateLimit) return 0;
   return slabTax(taxable, cfg.slabs) * (1 + TAX.cess);
 }
+
+export type CashFlow = { date: string; amount: number };
+
+/** Yearly rate (%) that makes dated cash flows net to zero; money put in is negative, money out or current value positive. */
+export function xirr(flows: readonly CashFlow[]): number | null {
+  const first = flows[0];
+  if (!first || !flows.some((f) => f.amount < 0) || !flows.some((f) => f.amount > 0)) return null;
+  const t0 = Date.parse(first.date);
+  const years = flows.map((f) => (Date.parse(f.date) - t0) / (365 * 86400000));
+  const npv = (r: number) =>
+    flows.reduce((sum, f, i) => sum + f.amount / Math.pow(1 + r, years[i] ?? 0), 0);
+  let lo = -0.99;
+  let hi = 10;
+  if (npv(lo) * npv(hi) > 0) return null;
+  for (let i = 0; i < 100; i++) {
+    const mid = (lo + hi) / 2;
+    if (npv(lo) * npv(mid) <= 0) hi = mid;
+    else lo = mid;
+  }
+  return ((lo + hi) / 2) * 100;
+}

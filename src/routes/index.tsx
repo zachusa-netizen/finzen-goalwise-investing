@@ -247,6 +247,9 @@ function Index() {
             {t("cta.viewAll")} <ArrowRight />
           </Link>
         </Button>
+        <Button asChild className="ml-3 mt-6 rounded-full">
+          <Link to="/portfolio-score">{t("nav.score")}</Link>
+        </Button>
       </Section>
 
       <Section title={t("sec.testimonials")}>

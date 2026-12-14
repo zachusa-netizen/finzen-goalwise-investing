@@ -12,6 +12,7 @@ export type SiteSettings = {
   contact: {
     phone: string;
     whatsapp: string;
+    whatsapp_channel: string;
     email: string;
     address: string;
     hours: string;
@@ -57,6 +58,7 @@ export const DEFAULT_SETTINGS: SiteSettings = {
   contact: {
     phone: "+91 89397 70244",
     whatsapp: "918939770244",
+    whatsapp_channel: "https://whatsapp.com/channel/0029VbAqQmzGzzKJEsxSWq1C",
     email: "buildwealthfinzen@gmail.com",
     address: "2/431 Kumaran Nagar, Subbulapuram, KV Nallur – 627753, Tamil Nadu, India",
     hours: "Monday to Saturday, 10:00 AM – 6:00 PM IST",

@@ -1,6 +1,12 @@
 import { notifyOwner } from "@lovable.dev/email-js";
 import { isBookableDay, slotsFor } from "./booking";
-import type { BookingInput, FeedbackInput, LeadInput, TicketInput } from "./form-schemas";
+import type {
+  BookingInput,
+  FeedbackInput,
+  InvestInput,
+  LeadInput,
+  TicketInput,
+} from "./form-schemas";
 import { loadSite } from "./public.server";
 
 async function admin() {
@@ -43,6 +49,33 @@ export async function saveLead(d: LeadInput): Promise<FormResult> {
     `Name: ${d.name}\nMobile: ${d.mobile}\nEmail: ${d.email}\nCity: ${d.city}\nInterest: ${d.interest}\nPreferred time: ${d.preferred_time}\n\n${d.message}`,
     d.email,
     `lead-${id}`,
+  );
+  return { ok: true };
+}
+
+/** An investment request or product enquiry; no order is placed and no money is handled here. */
+export async function saveInvestRequest(d: InvestInput): Promise<FormResult> {
+  const id = crypto.randomUUID();
+  const db = await admin();
+  const interest = [d.product, d.mode, d.category].filter(Boolean).join(" / ");
+  const message = [d.amount ? `Amount: Rs. ${d.amount}` : "", d.message].filter(Boolean).join("\n");
+  const { error } = await db.from("leads").insert({
+    id,
+    kind: "invest",
+    name: d.name,
+    mobile: d.mobile,
+    email: d.email,
+    interest,
+    message,
+    consent: true,
+  });
+  if (error) return { ok: false, error: "We could not save your request. Please try again." };
+  if (d.trap) return { ok: true };
+  await notify(
+    `New ${d.product.toLowerCase()} request (Finzen website)`,
+    `Name: ${d.name}\nMobile: ${d.mobile}\nEmail: ${d.email}\nRequest: ${interest}\n${message}`,
+    d.email,
+    `invest-${id}`,
   );
   return { ok: true };
 }

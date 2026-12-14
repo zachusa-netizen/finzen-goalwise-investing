@@ -110,7 +110,7 @@ function Inbox({ table, statuses, cols }: { table: string; statuses: string[]; c
         <table className="w-full text-left text-sm">
           <thead className="bg-muted">
             <tr>
-              {[...cols, "status"].map((c) => (
+              {(statuses.length ? [...cols, "status"] : cols).map((c) => (
                 <th key={c} className="px-3 py-2 font-semibold capitalize">
                   {c.replace(/_/g, " ")}
                 </th>
@@ -125,7 +125,7 @@ function Inbox({ table, statuses, cols }: { table: string; statuses: string[]; c
                     {String(r[c] ?? "")}
                   </td>
                 ))}
-                <td className="px-3 py-2">
+                <td className={statuses.length ? "px-3 py-2" : "hidden"}>
                   <select
                     aria-label="Status"
                     className="rounded-lg border border-input bg-background px-2 py-1"
@@ -530,7 +530,7 @@ function Admin() {
     <Section title="Admin">
       <Tabs defaultValue="leads">
         <TabsList className="mb-6 h-auto flex-wrap justify-start gap-1 rounded-2xl">
-          {["leads", "bookings", "tickets", "testimonials", "articles", "settings", "checker", "audit"].map(
+          {["leads", "bookings", "tickets", "investors", "testimonials", "articles", "settings", "checker", "audit"].map(
             (t) => (
               <TabsTrigger key={t} value={t} className="rounded-xl capitalize">
                 {t === "checker" ? "Content checker" : t === "audit" ? "Audit log" : t}
@@ -557,6 +557,13 @@ function Admin() {
             table="support_tickets"
             statuses={["New", "In progress", "Resolved"]}
             cols={["created_at", "request_type", "name", "mobile", "email", "details"]}
+          />
+        </TabsContent>
+        <TabsContent value="investors">
+          <Inbox
+            table="profiles"
+            statuses={[]}
+            cols={["created_at", "full_name", "mobile", "city"]}
           />
         </TabsContent>
         <TabsContent value="testimonials">

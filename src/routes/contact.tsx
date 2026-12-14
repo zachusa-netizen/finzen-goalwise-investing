@@ -288,6 +288,18 @@ function Contact() {
                     WhatsApp
                   </a>
                 </p>
+                {contact.whatsapp_channel && (
+                  <p>
+                    <a
+                      className="underline"
+                      href={contact.whatsapp_channel}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                    >
+                      Follow our WhatsApp Channel
+                    </a>
+                  </p>
+                )}
                 <p>
                   <a className="underline" href={`mailto:${contact.email}`}>
                     {contact.email}

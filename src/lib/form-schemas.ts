@@ -71,6 +71,26 @@ export const feedbackSchema = z.object({
   trap,
 });
 
+export const INVEST_PRODUCTS = ["Mutual fund", "Fixed deposit", "Pre-IPO shares"] as const;
+
+export const investSchema = z.object({
+  product: z.enum(INVEST_PRODUCTS),
+  name,
+  mobile,
+  email,
+  mode: z.string().trim().max(60).default(""),
+  category: z.string().trim().max(60).default(""),
+  amount: z
+    .string()
+    .trim()
+    .regex(/^\d{0,10}$/, "Enter the amount in rupees, digits only")
+    .default(""),
+  message: z.string().trim().max(1000).default(""),
+  consent,
+  trap,
+});
+
+export type InvestInput = z.infer<typeof investSchema>;
 export type LeadInput = z.infer<typeof leadSchema>;
 export type BookingInput = z.infer<typeof bookingSchema>;
 export type TicketInput = z.infer<typeof ticketSchema>;

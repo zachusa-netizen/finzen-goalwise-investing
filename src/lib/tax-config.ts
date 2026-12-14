@@ -7,6 +7,10 @@ export const TAX = {
   cess: 0.04,
   sec80cLimit: 150000,
   equity: { stcgRate: 0.2, ltcgRate: 0.125, ltcgExemption: 125000, longTermMonths: 12 },
+  // Debt-oriented funds bought on or after slabOnlyFrom are always taxed at the investor's slab rate.
+  debt: { slabOnlyFrom: "2023-04-01", ltcgRate: 0.125, longTermMonths: 24 },
+  otherFunds: { ltcgRate: 0.125, longTermMonths: 24 },
+  elssLockInYears: 3,
   newRegime: {
     stdDeduction: 75000,
     rebateLimit: 1200000,

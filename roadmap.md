@@ -9,5 +9,8 @@
 - [ ] Captcha (waits on a Turnstile/hCaptcha key), newsletter (needs a marketing email service), videos (waits on YouTube links)
 - [ ] Downloadable checklists, XIRR from cash flows, optional services (SIF/PMS/insurance), full Tamil/Hindi page text
 - [x] Investor personality quiz
-- [ ] Investor portal (sign-in, goals + net-worth dashboard), CAS portfolio score, Invest module (MF, FD, Pre-IPO), portfolio/capital-gains/tax reports (waits on owner answers: order placing, FD/Pre-IPO, holdings source, profile, sign-in)
-- [ ] WhatsApp Channel link (https://whatsapp.com/channel/0029VbAqQmzGzzKJEsxSWq1C)
+- [x] Investor portal: Google/email sign-in, saved profile, goals, net-worth dashboard, investors list in admin
+- [x] Invest module: mutual fund SIP/lumpsum request then official platform; FD and Pre-IPO enquiries with risk notices
+- [x] Portfolio health score page and portfolio, capital-gains and tax reports from an uploaded statement (read on the device, not kept)
+- [ ] Statement reader checked only against the owner's MF Central sample; CAMS/KFintech layouts need a sample each
+- [x] WhatsApp Channel link in footer and contact page

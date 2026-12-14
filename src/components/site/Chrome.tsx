@@ -1,9 +1,10 @@
 import { Link } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
-import { Menu, MessageCircle, Moon, Phone, ShieldCheck, Sun } from "lucide-react";
+import { Menu, MessageCircle, Moon, Phone, ShieldCheck, Sun, UserRound } from "lucide-react";
 const LOGO_SRC = "/brand/finzen-logo.jpg";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
+import { useSessionUser } from "@/hooks/use-session-user";
 import { LANGS, useT, type TKey } from "@/lib/i18n";
 import { AMFI_ARN_LOOKUP, fullDisclaimer, waLink } from "@/lib/site";
 import { useSite } from "@/lib/use-site";
@@ -84,6 +85,10 @@ function ThemeToggle() {
 export function Header() {
   const { t } = useT();
   const [open, setOpen] = useState(false);
+  const { data: user } = useSessionUser();
+  const account = user
+    ? ({ to: "/portal", label: t("nav.portal") } as const)
+    : ({ to: "/auth", label: t("nav.login") } as const);
   return (
     <header className="sticky top-0 z-40 border-b border-ink/10 bg-lime backdrop-blur dark:bg-background">
       <div className="container-page flex h-16 items-center justify-between gap-3">
@@ -105,6 +110,11 @@ export function Header() {
         <div className="flex items-center gap-1.5">
           <LangSwitch />
           <ThemeToggle />
+          <Button asChild variant="ghost" size="icon" className="rounded-full">
+            <Link to={account.to} aria-label={account.label} title={account.label}>
+              <UserRound />
+            </Link>
+          </Button>
           <Button asChild className="hidden rounded-full sm:inline-flex">
             <Link to="/contact">{t("cta.call")}</Link>
           </Button>
@@ -138,6 +148,20 @@ export function Header() {
                   className="rounded-xl px-3 py-3 text-base font-medium hover:bg-secondary"
                 >
                   {t("nav.invest")}
+                </Link>
+                <Link
+                  to="/portfolio-score"
+                  onClick={() => setOpen(false)}
+                  className="rounded-xl px-3 py-3 text-base font-medium hover:bg-secondary"
+                >
+                  {t("nav.score")}
+                </Link>
+                <Link
+                  to={account.to}
+                  onClick={() => setOpen(false)}
+                  className="rounded-xl px-3 py-3 text-base font-medium hover:bg-secondary"
+                >
+                  {account.label}
                 </Link>
                 <Button asChild className="mt-3 rounded-full">
                   <Link to="/contact" onClick={() => setOpen(false)}>
@@ -286,6 +310,18 @@ export function Footer() {
               </a>
             </p>
             <p>{contact.hours}</p>
+            {contact.whatsapp_channel && (
+              <p>
+                <a
+                  href={contact.whatsapp_channel}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="font-semibold text-lime underline underline-offset-4"
+                >
+                  {t("foot.channel")}
+                </a>
+              </p>
+            )}
           </address>
         </div>
         <nav aria-label={t("foot.quick")}>
@@ -314,6 +350,16 @@ export function Footer() {
             <li>
               <Link to="/invest" className={linkCls}>
                 {t("nav.invest")}
+              </Link>
+            </li>
+            <li>
+              <Link to="/portfolio-score" className={linkCls}>
+                {t("nav.score")}
+              </Link>
+            </li>
+            <li>
+              <Link to="/auth" className={linkCls}>
+                {t("nav.login")}
               </Link>
             </li>
             <li>

@@ -1,11 +1,18 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
-import { bookingSchema, feedbackSchema, leadSchema, ticketSchema } from "./form-schemas";
+import {
+  bookingSchema,
+  feedbackSchema,
+  investSchema,
+  leadSchema,
+  ticketSchema,
+} from "./form-schemas";
 import {
   cancelBookingByToken,
   findBooking,
   saveBooking,
   saveFeedback,
+  saveInvestRequest,
   saveLead,
   saveTicket,
 } from "./forms.server";
@@ -13,6 +20,10 @@ import {
 export const submitLead = createServerFn({ method: "POST" })
   .inputValidator((d) => leadSchema.parse(d))
   .handler(async ({ data }) => saveLead(data));
+
+export const submitInvest = createServerFn({ method: "POST" })
+  .inputValidator((d) => investSchema.parse(d))
+  .handler(async ({ data }) => saveInvestRequest(data));
 
 export const submitBooking = createServerFn({ method: "POST" })
   .inputValidator((d) => bookingSchema.parse(d))

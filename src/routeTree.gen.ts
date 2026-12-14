@@ -17,6 +17,7 @@ import { Route as AuthRouteImport } from './routes/auth'
 import { Route as ContactRouteImport } from './routes/contact'
 import { Route as GrievanceRouteImport } from './routes/grievance'
 import { Route as InvestRouteImport } from './routes/invest'
+import { Route as PortfolioScoreRouteImport } from './routes/portfolio-score'
 import { Route as ResetPasswordRouteImport } from './routes/reset-password'
 import { Route as ServicesRouteImport } from './routes/services'
 import { Route as SitemapRouteImport } from './routes/sitemap'
@@ -66,6 +67,11 @@ const GrievanceRoute = GrievanceRouteImport.update({
 const InvestRoute = InvestRouteImport.update({
   id: '/invest',
   path: '/invest',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const PortfolioScoreRoute = PortfolioScoreRouteImport.update({
+  id: '/portfolio-score',
+  path: '/portfolio-score',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ResetPasswordRoute = ResetPasswordRouteImport.update({
@@ -132,6 +138,7 @@ export interface FileRoutesByFullPath {
   '/contact': typeof ContactRoute
   '/grievance': typeof GrievanceRoute
   '/invest': typeof InvestRoute
+  '/portfolio-score': typeof PortfolioScoreRoute
   '/reset-password': typeof ResetPasswordRoute
   '/services': typeof ServicesRoute
   '/sitemap': typeof SitemapRoute
@@ -152,6 +159,7 @@ export interface FileRoutesByTo {
   '/contact': typeof ContactRoute
   '/grievance': typeof GrievanceRoute
   '/invest': typeof InvestRoute
+  '/portfolio-score': typeof PortfolioScoreRoute
   '/reset-password': typeof ResetPasswordRoute
   '/services': typeof ServicesRoute
   '/sitemap': typeof SitemapRoute
@@ -174,6 +182,7 @@ export interface FileRoutesById {
   '/contact': typeof ContactRoute
   '/grievance': typeof GrievanceRoute
   '/invest': typeof InvestRoute
+  '/portfolio-score': typeof PortfolioScoreRoute
   '/reset-password': typeof ResetPasswordRoute
   '/services': typeof ServicesRoute
   '/sitemap': typeof SitemapRoute
@@ -196,6 +205,7 @@ export interface FileRouteTypes {
     | '/contact'
     | '/grievance'
     | '/invest'
+    | '/portfolio-score'
     | '/reset-password'
     | '/services'
     | '/sitemap'
@@ -216,6 +226,7 @@ export interface FileRouteTypes {
     | '/contact'
     | '/grievance'
     | '/invest'
+    | '/portfolio-score'
     | '/reset-password'
     | '/services'
     | '/sitemap'
@@ -237,6 +248,7 @@ export interface FileRouteTypes {
     | '/contact'
     | '/grievance'
     | '/invest'
+    | '/portfolio-score'
     | '/reset-password'
     | '/services'
     | '/sitemap'
@@ -259,6 +271,7 @@ export interface RootRouteChildren {
   ContactRoute: typeof ContactRoute
   GrievanceRoute: typeof GrievanceRoute
   InvestRoute: typeof InvestRoute
+  PortfolioScoreRoute: typeof PortfolioScoreRoute
   ResetPasswordRoute: typeof ResetPasswordRoute
   ServicesRoute: typeof ServicesRoute
   SitemapRoute: typeof SitemapRoute
@@ -327,6 +340,13 @@ declare module '@tanstack/react-router' {
       path: '/invest'
       fullPath: '/invest'
       preLoaderRoute: typeof InvestRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/portfolio-score': {
+      id: '/portfolio-score'
+      path: '/portfolio-score'
+      fullPath: '/portfolio-score'
+      preLoaderRoute: typeof PortfolioScoreRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/reset-password': {
@@ -429,6 +449,7 @@ const rootRouteChildren: RootRouteChildren = {
   ContactRoute: ContactRoute,
   GrievanceRoute: GrievanceRoute,
   InvestRoute: InvestRoute,
+  PortfolioScoreRoute: PortfolioScoreRoute,
   ResetPasswordRoute: ResetPasswordRoute,
   ServicesRoute: ServicesRoute,
   SitemapRoute: SitemapRoute,
