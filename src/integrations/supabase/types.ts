@@ -107,6 +107,37 @@ export type Database = {
         }
         Relationships: []
       }
+      goals: {
+        Row: {
+          created_at: string
+          id: string
+          name: string
+          saved_amount: number
+          target_amount: number
+          target_date: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          id?: string
+          name: string
+          saved_amount?: number
+          target_amount: number
+          target_date: string
+          user_id?: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          name?: string
+          saved_amount?: number
+          target_amount?: number
+          target_date?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       leads: {
         Row: {
           city: string
@@ -150,6 +181,34 @@ export type Database = {
           name?: string
           preferred_time?: string
           status?: string
+        }
+        Relationships: []
+      }
+      net_worth_items: {
+        Row: {
+          amount: number
+          created_at: string
+          id: string
+          kind: string
+          label: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          amount: number
+          created_at?: string
+          id?: string
+          kind: string
+          label: string
+          user_id?: string
+        }
+        Update: {
+          amount?: number
+          created_at?: string
+          id?: string
+          kind?: string
+          label?: string
+          user_id?: string
         }
         Relationships: []
       }
@@ -199,6 +258,34 @@ export type Database = {
           seo_title?: string | null
           slug?: string
           title?: string
+        }
+        Relationships: []
+      }
+      profiles: {
+        Row: {
+          city: string
+          created_at: string
+          full_name: string
+          id: string
+          mobile: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          city?: string
+          created_at?: string
+          full_name?: string
+          id: string
+          mobile?: string
+          updated_at?: string
+        }
+        Update: {
+          city?: string
+          created_at?: string
+          full_name?: string
+          id?: string
+          mobile?: string
+          updated_at?: string
         }
         Relationships: []
       }

@@ -8,3 +8,6 @@
 - [ ] Booking confirmations to visitors by email (waits on an email sending domain); SMS/WhatsApp (waits on a provider account)
 - [ ] Captcha (waits on a Turnstile/hCaptcha key), newsletter (needs a marketing email service), videos (waits on YouTube links)
 - [ ] Downloadable checklists, XIRR from cash flows, optional services (SIF/PMS/insurance), full Tamil/Hindi page text
+- [x] Investor personality quiz
+- [ ] Investor portal (sign-in, goals + net-worth dashboard), CAS portfolio score, Invest module (MF, FD, Pre-IPO), portfolio/capital-gains/tax reports (waits on owner answers: order placing, FD/Pre-IPO, holdings source, profile, sign-in)
+- [ ] WhatsApp Channel link (https://whatsapp.com/channel/0029VbAqQmzGzzKJEsxSWq1C)

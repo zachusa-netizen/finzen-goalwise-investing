@@ -139,6 +139,94 @@ export const QUIZZES: Quiz[] = [
     ],
     disclaimer: "This score is a general education tool, not a financial assessment or advice.",
   },
+  {
+    slug: "investor-personality",
+    title: "Investor Personality Quiz",
+    blurb: "Eight everyday questions that show how you tend to behave with money and markets.",
+    questions: [
+      risk3(
+        "Markets fall sharply in a week. What do you do first?",
+        "Check my investments several times a day",
+        "Read about what happened, then wait",
+        "Carry on with my plan as before",
+      ),
+      risk3(
+        "A friend talks about an investment that did very well for them. You...",
+        "Feel I am missing out and want to join",
+        "Ask questions before deciding",
+        "Check whether it fits my own goals and time frame",
+      ),
+      risk3(
+        "How do you decide how much to invest each month?",
+        "Whatever is left at the end of the month",
+        "A rough amount I try to keep to",
+        "A fixed amount set aside on a fixed date",
+      ),
+      risk3(
+        "How often do you look at the value of your investments?",
+        "Daily or weekly",
+        "Monthly",
+        "A few times a year, at review time",
+      ),
+      risk3(
+        "When you read a scheme document, you...",
+        "Skip it",
+        "Read the summary",
+        "Read the risk factors and costs before investing",
+      ),
+      risk3(
+        "Your investments are for...",
+        "No particular purpose yet",
+        "One or two broad goals",
+        "Named goals, each with an amount and a date",
+      ),
+      risk3(
+        "After a year when an investment fell in value, you would...",
+        "Stop investing in it",
+        "Pause and think it over",
+        "Review it against my goal and time frame",
+      ),
+      risk3(
+        "When your income rises, you usually...",
+        "Spend the increase",
+        "Save part of it now and then",
+        "Raise my monthly investment",
+      ),
+    ],
+    bands: [
+      {
+        upTo: 5,
+        label: "The Reactor",
+        text: "Your answers suggest that news and other people's experiences shape many of your money decisions. Investor education material often notes that decisions made in a hurry are the hardest to stick with.",
+        tips: [
+          "Write down the goal and time frame for each investment",
+          "Decide in advance how often you will check values",
+          "Read the scheme documents before acting on a tip",
+        ],
+      },
+      {
+        upTo: 11,
+        label: "The Balancer",
+        text: "Your answers suggest you think before acting, though your routine is not fixed yet. A few simple habits can make investing calmer.",
+        tips: [
+          "Fix a date and an amount for monthly investing",
+          "Attach an amount and a date to each goal",
+          "Set one review date a year",
+        ],
+      },
+      {
+        upTo: 16,
+        label: "The Planner",
+        text: "Your answers suggest you invest by routine and tie your money to goals. Market-linked investments can still fall in value, so periodic reviews remain useful.",
+        tips: [
+          "Revisit your goals when life changes",
+          "Keep nominees and contact details up to date",
+        ],
+      },
+    ],
+    disclaimer:
+      "This quiz describes general money habits for education only. It is not a risk assessment, investment advice or a recommendation of any scheme.",
+  },
 ];
 
 export const findQuiz = (slug: string) => QUIZZES.find((q) => q.slug === slug);

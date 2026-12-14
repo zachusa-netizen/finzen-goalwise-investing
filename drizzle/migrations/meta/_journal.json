@@ -8,6 +8,13 @@
       "when": 1797036370768,
       "tag": "0000_finzen_initial_schema",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1797207665399,
+      "tag": "0001_investor_portal",
+      "breakpoints": true
     }
   ]
 }
