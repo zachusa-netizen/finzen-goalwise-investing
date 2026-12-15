@@ -9,9 +9,13 @@ import { PAGE_TEXT } from "@/lib/i18n-pages";
 import { QUIZZES } from "@/lib/quizzes";
 import { CALC_NOTE, HYPO_NOTE } from "@/lib/site";
 
+// Brand and regulator names read the same in every language.
+const SAME = new Set(["SIP", "NRI", "MF Central", "SEBI SCORES", "SEBI Smart ODR"]);
 const missing = (words: Iterable<string>) =>
   [...new Set(words)].filter(
-    (s) => translate(PAGE_TEXT, "ta", s) === s || translate(PAGE_TEXT, "hi", s) === s,
+    (s) =>
+      !SAME.has(s) &&
+      (translate(PAGE_TEXT, "ta", s) === s || translate(PAGE_TEXT, "hi", s) === s),
   );
 
 /** Everything a calculator shows: its name, inputs, result lines, chart labels and note. */
@@ -82,8 +86,6 @@ describe("Tamil and Hindi page text", () => {
       const props = /\b(?:eyebrow|title|intro|label|submitLabel|success|consentLabel)[=:]\s*"([^"]*)"/g;
       for (const m of src.matchAll(props)) words.push(m[1] ?? "");
     }
-    // Brand and regulator names read the same in every language.
-    const same = new Set(["SIP", "NRI", "MF Central", "SEBI SCORES", "SEBI Smart ODR"]);
-    expect(missing(words.filter((s) => !same.has(s)))).toEqual([]);
+    expect(missing(words)).toEqual([]);
   });
 });

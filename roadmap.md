@@ -7,7 +7,9 @@
 - [ ] Owner signs in to admin once with buildwealthfinzen@gmail.com to confirm access (waits on owner)
 - [ ] Booking confirmations to visitors by email (waits on an email sending domain); SMS/WhatsApp (waits on a provider account)
 - [ ] Captcha (waits on a Turnstile/hCaptcha key), newsletter (needs a marketing email service), videos (waits on YouTube links)
-- [ ] Downloadable checklists, XIRR from cash flows, optional services (SIF/PMS/insurance), full Tamil/Hindi page text
+- [x] Downloadable checklists, XIRR from cash flows, Tamil/Hindi text for services, calculators, learn, testimonials, contact, invest and grievance
+- [x] Optional services (SIF, PMS/AIF, insurance, bonds) built and hidden; each shows once switched on in admin settings with its registration (waits on owner's registrations)
+- [ ] Still English only: articles, legal pages, investor portal, portfolio score, admin; checklist PDF files
 - [x] Investor personality quiz
 - [x] Investor portal: Google/email sign-in, saved profile, goals, net-worth dashboard, investors list in admin
 - [x] Invest module: mutual fund SIP/lumpsum request then official platform; FD and Pre-IPO enquiries with risk notices

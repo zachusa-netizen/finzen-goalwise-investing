@@ -48,7 +48,7 @@ export function CashflowCalc({ calc }: { calc: Calc }) {
   const summary = `${tx(calc.title)} (Finzen)\n${out.map((r) => `${tx(r.label)}: ${r.value}`).join("\n")}\n${tx(HYPO_NOTE)}`;
 
   return (
-    <div className="grid gap-6 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)]">
+    <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)]">
       <Card className="space-y-5">
         <div>
           <h2 className="text-lg font-semibold">{tx("Your cash flows")}</h2>

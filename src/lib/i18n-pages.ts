@@ -611,6 +611,7 @@ const SITE_TEXT: PageText = {
   Phone: ["போன்", "फ़ोन"],
   "In-person office visit": ["அலுவலகத்துக்கு நேரில் வருகை", "दफ़्तर में आमने-सामने मुलाक़ात"],
   "Start a SIP": ["SIP தொடங்க", "SIP शुरू करना"],
+  "Goal planning assistance": ["இலக்குத் திட்டமிடல் உதவி", "लक्ष्य योजना में सहायता"],
   "Tax saving (ELSS)": ["வரி சேமிப்பு (ELSS)", "टैक्स बचत (ELSS)"],
   "Portfolio review meeting": ["போர்ட்ஃபோலியோ மறுபார்வைக் கூட்டம்", "पोर्टफोलियो समीक्षा बैठक"],
   "NRI investing": ["NRI முதலீடு", "NRI निवेश"],
