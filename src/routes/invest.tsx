@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { QUICK_LINKS } from "@/lib/content";
 import { investSchema } from "@/lib/form-schemas";
+import { useT } from "@/lib/i18n";
 import { submitInvest } from "@/lib/forms.functions";
 import { seo } from "@/lib/seo";
 import { useSite } from "@/lib/use-site";
@@ -32,11 +33,12 @@ const NOTES: FieldDef = { name: "message", label: "Anything else we should know?
 
 function Invest() {
   const { links } = useSite();
+  const { t, tx } = useT();
   const send = useServerFn(submitInvest);
   const platform = (
     <Button asChild size="lg" className="rounded-full">
       <a href={links.invest_url} target="_blank" rel="noopener noreferrer">
-        Go to the transaction platform <ExternalLink />
+        {tx("Go to the transaction platform")} <ExternalLink />
       </a>
     </Button>
   );
@@ -53,23 +55,22 @@ function Invest() {
         <Tabs defaultValue="mf">
           <TabsList className="mb-6 h-auto flex-wrap justify-start gap-1 rounded-2xl">
             <TabsTrigger value="mf" className="rounded-xl">
-              Mutual funds
+              {tx("Mutual funds")}
             </TabsTrigger>
             <TabsTrigger value="fd" className="rounded-xl">
-              Fixed deposits
+              {tx("Fixed deposits")}
             </TabsTrigger>
             <TabsTrigger value="preipo" className="rounded-xl">
-              Pre-IPO shares
+              {tx("Pre-IPO shares")}
             </TabsTrigger>
           </TabsList>
 
           <TabsContent value="mf" className="space-y-6">
             <div className="grid gap-6 lg:grid-cols-5">
               <Card className="lg:col-span-3">
-                <h2 className="text-xl font-bold">Start a SIP or lumpsum</h2>
+                <h2 className="text-xl font-bold">{tx("Start a SIP or lumpsum")}</h2>
                 <p className="mt-2 text-sm text-muted-foreground">
-                  Tell us what you would like to start. Finzen will help you with KYC, scheme
-                  documents and the mandate; you place the order yourself on the official platform.
+                  {tx("Tell us what you would like to start. Finzen will help you with KYC, scheme documents and the mandate; you place the order yourself on the official platform.")}
                 </p>
                 <div className="mt-5">
                   <SmartForm
@@ -103,10 +104,9 @@ function Invest() {
                     submitLabel="Send request"
                     success={
                       <>
-                        <p className="font-medium">Your request has reached Finzen.</p>
+                        <p className="font-medium">{tx("Your request has reached Finzen.")}</p>
                         <p className="mt-1">
-                          You can continue on the official platform now. Payments go directly to
-                          the Asset Management Company, never to Finzen.
+                          {tx("You can continue on the official platform now. Payments go directly to the Asset Management Company, never to Finzen.")}
                         </p>
                         <div className="mt-3">{platform}</div>
                       </>
@@ -116,23 +116,19 @@ function Invest() {
               </Card>
               <div className="space-y-4 lg:col-span-2">
                 <Note>
-                  Payments are made directly to the Asset Management Company/ its designated bank
-                  account – never to Finzen or any individual. Cheques/UPI must be in favour of the
-                  scheme name only.
+                  {tx("Payments are made directly to the Asset Management Company/ its designated bank account – never to Finzen or any individual. Cheques/UPI must be in favour of the scheme name only.")}
                 </Note>
                 <Note>
-                  Finzen distributes Regular Plans and receives commission from Asset Management
-                  Companies. You may also invest in Direct Plans of any scheme, which have lower
-                  expense ratios and no distributor commission. Mutual Fund investments are subject
-                  to market risks, read all scheme related documents carefully.
+                  {tx("Finzen distributes Regular Plans and receives commission from Asset Management Companies. You may also invest in Direct Plans of any scheme, which have lower expense ratios and no distributor commission.")}{" "}
+                  {tx("Mutual Fund investments are subject to market risks, read all scheme related documents carefully.")}
                 </Note>
                 <Card>
-                  <h3 className="font-semibold">Already investing?</h3>
+                  <h3 className="font-semibold">{tx("Already investing?")}</h3>
                   <p className="mt-1 text-sm text-muted-foreground">
-                    Check the health of your holdings from your account statement.
+                    {tx("Check the health of your holdings from your account statement.")}
                   </p>
                   <Button asChild variant="outline" className="mt-3 rounded-full">
-                    <Link to="/portfolio-score">Portfolio health score</Link>
+                    <Link to="/portfolio-score">{t("nav.score")}</Link>
                   </Button>
                 </Card>
               </div>
@@ -142,11 +138,9 @@ function Invest() {
           <TabsContent value="fd" className="space-y-6">
             <div className="grid gap-6 lg:grid-cols-5">
               <Card className="lg:col-span-3">
-                <h2 className="text-xl font-bold">Fixed deposit enquiry</h2>
+                <h2 className="text-xl font-bold">{tx("Fixed deposit enquiry")}</h2>
                 <p className="mt-2 text-sm text-muted-foreground">
-                  Ask about fixed deposits offered by banks and companies. This is an enquiry only:
-                  Finzen shares the issuer&apos;s current terms with you, and any deposit is made by
-                  you directly with the bank or company.
+                  {tx("Ask about fixed deposits offered by banks and companies. This is an enquiry only: Finzen shares the issuer's current terms with you, and any deposit is made by you directly with the bank or company.")}
                 </p>
                 <div className="mt-5">
                   <SmartForm
@@ -171,13 +165,7 @@ function Invest() {
               </Card>
               <div className="lg:col-span-2">
                 <Note>
-                  Fixed deposits are not mutual funds and are outside Finzen&apos;s AMFI
-                  registration as a Mutual Fund Distributor. Company fixed deposits are unsecured
-                  and are not covered by deposit insurance; bank deposits are insured by DICGC only
-                  up to ₹5 lakh per depositor per bank. Interest rates are set by the issuer and can
-                  change, interest is taxable, and early withdrawal may carry a penalty. Read the
-                  issuer&apos;s terms and credit rating before you decide. Finzen never accepts
-                  deposit money.
+                  {tx("Fixed deposits are not mutual funds and are outside Finzen's AMFI registration as a Mutual Fund Distributor. Company fixed deposits are unsecured and are not covered by deposit insurance; bank deposits are insured by DICGC only up to ₹5 lakh per depositor per bank. Interest rates are set by the issuer and can change, interest is taxable, and early withdrawal may carry a penalty. Read the issuer's terms and credit rating before you decide. Finzen never accepts deposit money.")}
                 </Note>
               </div>
             </div>
@@ -186,10 +174,9 @@ function Invest() {
           <TabsContent value="preipo" className="space-y-6">
             <div className="grid gap-6 lg:grid-cols-5">
               <Card className="lg:col-span-3">
-                <h2 className="text-xl font-bold">Pre-IPO (unlisted) shares enquiry</h2>
+                <h2 className="text-xl font-bold">{tx("Pre-IPO (unlisted) shares enquiry")}</h2>
                 <p className="mt-2 text-sm text-muted-foreground">
-                  Ask about shares of companies that are not yet listed on a stock exchange. This is
-                  an enquiry only and not an offer or a recommendation to buy any share.
+                  {tx("Ask about shares of companies that are not yet listed on a stock exchange. This is an enquiry only and not an offer or a recommendation to buy any share.")}
                 </p>
                 <div className="mt-5">
                   <SmartForm
@@ -214,20 +201,14 @@ function Invest() {
               </Card>
               <div className="lg:col-span-2">
                 <Note>
-                  Unlisted shares are not mutual funds and are outside Finzen&apos;s AMFI
-                  registration as a Mutual Fund Distributor. They are high-risk and hard to sell:
-                  there is no exchange price, an IPO may be delayed or may never happen, the listing
-                  price can be lower than what you paid, and shares bought before an IPO are locked
-                  in for six months after listing. You can lose part or all of your money. Any
-                  purchase is made by you directly with the seller through your own demat account;
-                  Finzen never holds your money or shares.
+                  {tx("Unlisted shares are not mutual funds and are outside Finzen's AMFI registration as a Mutual Fund Distributor. They are high-risk and hard to sell: there is no exchange price, an IPO may be delayed or may never happen, the listing price can be lower than what you paid, and shares bought before an IPO are locked in for six months after listing. You can lose part or all of your money. Any purchase is made by you directly with the seller through your own demat account; Finzen never holds your money or shares.")}
                 </Note>
               </div>
             </div>
           </TabsContent>
         </Tabs>
 
-        <h2 className="mt-12 text-2xl font-bold">Steps to start investing</h2>
+        <h2 className="mt-12 text-2xl font-bold">{tx("Steps to start investing")}</h2>
         <ol className="mt-4 grid gap-4 md:grid-cols-3">
           {[
             ["Complete KYC", "A one-time identity check, online or on paper."],
@@ -245,13 +226,13 @@ function Invest() {
                 <span className="flex size-9 items-center justify-center rounded-full bg-lime font-bold text-ink">
                   {i + 1}
                 </span>
-                <h3 className="mt-3 font-semibold">{h}</h3>
-                <p className="mt-1 text-sm text-muted-foreground">{p}</p>
+                <h3 className="mt-3 font-semibold">{tx(h ?? "")}</h3>
+                <p className="mt-1 text-sm text-muted-foreground">{tx(p ?? "")}</p>
               </Card>
             </li>
           ))}
         </ol>
-        <h2 className="mt-10 text-2xl font-bold">Quick links</h2>
+        <h2 className="mt-10 text-2xl font-bold">{t("foot.quick")}</h2>
         <ul className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
           {QUICK_LINKS.map(([label, href]) => (
             <li key={href}>
@@ -261,7 +242,7 @@ function Invest() {
                 rel="noopener noreferrer"
                 className="flex items-center justify-between gap-3 rounded-2xl border border-border bg-card p-4 font-medium hover:border-ink"
               >
-                {label}
+                {tx(label)}
                 <ExternalLink className="size-4 shrink-0" aria-hidden />
               </a>
             </li>

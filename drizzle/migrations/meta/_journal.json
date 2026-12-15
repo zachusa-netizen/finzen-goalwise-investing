@@ -22,6 +22,13 @@
       "when": 1797272706177,
       "tag": "0002_tighten_function_and_settings_access",
       "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1797359609823,
+      "tag": "0003_extras_settings_public_read",
+      "breakpoints": true
     }
   ]
 }

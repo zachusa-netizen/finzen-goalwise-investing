@@ -86,3 +86,22 @@ export function xirr(flows: readonly CashFlow[]): number | null {
   }
   return ((lo + hi) / 2) * 100;
 }
+
+export type FlowEntry = { date: string; amount: number; kind: "in" | "out" };
+
+/** Totals and yearly return for money put in ("in") and taken out ("out") on given dates, plus what it is worth on a date. */
+export function cashflowReturn(entries: readonly FlowEntry[], value: number, asOn: string) {
+  const rows = entries
+    .filter((e) => e.date !== "" && e.amount > 0)
+    .sort((a, b) => a.date.localeCompare(b.date));
+  const sum = (kind: FlowEntry["kind"]) =>
+    rows.reduce((t, e) => t + (e.kind === kind ? e.amount : 0), 0);
+  const invested = sum("in");
+  const withdrawn = sum("out");
+  const flows: CashFlow[] = rows.map((e) => ({
+    date: e.date,
+    amount: e.kind === "in" ? -e.amount : e.amount,
+  }));
+  if (value > 0 && asOn !== "") flows.push({ date: asOn, amount: value });
+  return { invested, withdrawn, gain: value + withdrawn - invested, rate: xirr(flows) };
+}

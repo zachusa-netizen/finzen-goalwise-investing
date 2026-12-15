@@ -34,6 +34,8 @@ export type Calc = {
   blurb: string;
   group: "Investing" | "Goals" | "Tax" | "Savings schemes" | "Money basics";
   featured?: boolean;
+  /** Calculators that need their own inputs instead of sliders. */
+  custom?: "cashflows";
   fields: Field[];
   compute: (g: (k: string) => number) => Result;
 };
@@ -404,6 +406,16 @@ export const CALCULATORS: Calc[] = [
       ],
       note: "This uses the figures you enter. It does not represent any scheme's performance.",
     }),
+  },
+  {
+    slug: "xirr",
+    title: "XIRR Calculator (your own cash flows)",
+    group: "Investing",
+    blurb:
+      "Work out the annualised return of your own investment when money went in and out on different dates.",
+    custom: "cashflows",
+    fields: [],
+    compute: () => ({ rows: [] }),
   },
   {
     slug: "regular-vs-direct",
@@ -821,7 +833,7 @@ export const CALCULATORS: Calc[] = [
             strong: true,
           },
         ],
-        note: "For education only. Finzen does not distribute insurance; please speak to a licensed insurance intermediary.",
+        note: "For education only. Insurance is a separate product; please speak to a licensed insurance intermediary.",
       };
     },
   },

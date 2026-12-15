@@ -42,6 +42,15 @@ export type SiteSettings = {
   trust: { arn: boolean; amfi: boolean; nism: boolean; experience: boolean; kyd: boolean };
   links: { invest_url: string; ga4_id: string; meta_pixel_id: string };
   booking: { start: string; end: string; days: number[]; holidays: string[] };
+  // Services outside mutual fund distribution. Each shows only when switched on and its registration is filled in.
+  extras: {
+    pms: boolean;
+    pms_reg: string;
+    insurance: boolean;
+    insurance_reg: string;
+    bonds: boolean;
+    bonds_reg: string;
+  };
 };
 
 export const DEFAULT_SETTINGS: SiteSettings = {
@@ -88,6 +97,14 @@ export const DEFAULT_SETTINGS: SiteSettings = {
   trust: { arn: true, amfi: true, nism: true, experience: false, kyd: true },
   links: { invest_url: "https://www.mfuonline.com/", ga4_id: "", meta_pixel_id: "" },
   booking: { start: "10:00", end: "18:00", days: [1, 2, 3, 4, 5, 6], holidays: [] },
+  extras: {
+    pms: false,
+    pms_reg: "",
+    insurance: false,
+    insurance_reg: "",
+    bonds: false,
+    bonds_reg: "",
+  },
 };
 
 export type SettingsKey = keyof SiteSettings;

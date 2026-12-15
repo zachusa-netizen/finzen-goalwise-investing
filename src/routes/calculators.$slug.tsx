@@ -1,5 +1,6 @@
 import { createFileRoute, Link, notFound } from "@tanstack/react-router";
 import { CalcView, QuizView } from "@/components/site/CalcView";
+import { CashflowCalc } from "@/components/site/CashflowCalc";
 import { PageHero, Section } from "@/components/site/Bits";
 import { findCalc } from "@/lib/calculators";
 import { findQuiz } from "@/lib/quizzes";
@@ -30,7 +31,15 @@ function Page() {
   return (
     <>
       <PageHero eyebrow="Calculator" title={item.title} intro={item.blurb} />
-      <Section>{calc ? <CalcView key={slug} calc={calc} /> : quiz ? <QuizView key={slug} quiz={quiz} /> : null}</Section>
+      <Section>
+        {calc?.custom === "cashflows" ? (
+          <CashflowCalc calc={calc} />
+        ) : calc ? (
+          <CalcView key={slug} calc={calc} />
+        ) : quiz ? (
+          <QuizView key={slug} quiz={quiz} />
+        ) : null}
+      </Section>
     </>
   );
 }

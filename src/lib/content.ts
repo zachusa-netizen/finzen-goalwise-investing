@@ -1,3 +1,5 @@
+import type { SiteSettings } from "./site";
+
 export const SERVICES = [
   {
     id: "mf-distribution",
@@ -405,3 +407,64 @@ export const NRI_COUNTRIES = [
   "Australia",
   "Kuwait",
 ] as const;
+
+// Services outside mutual fund distribution. Hidden until the owner switches each one on in settings
+// and fills in its registration; the notice shows with the service every time.
+export const OPTIONAL_SERVICES = [
+  {
+    id: "sif",
+    title: "Specialised Investment Funds (SIF)",
+    short:
+      "Investment strategies offered by mutual fund houses for investors who can put in ₹10 lakh or more.",
+    who: "Experienced investors who understand the higher risk and the minimum investment of ₹10 lakh.",
+    how: "We share the strategy documents and help you with the paperwork. You pay the AMC directly.",
+    regLabel: "ARN (SIF Distributor)",
+    notice:
+      "Investments in Specialised Investment Funds involve relatively higher risk including potential loss of capital, liquidity risk and market volatility. Please read all investment strategy related documents carefully before making the investment decision.",
+  },
+  {
+    id: "pms",
+    title: "Portfolio Management Services and AIFs",
+    short:
+      "Introductions to SEBI-registered portfolio managers and Alternative Investment Funds.",
+    who: "Investors who meet the regulatory minimum: ₹50 lakh for PMS and ₹1 crore for most AIFs.",
+    how: "We introduce you to the provider and help with the onboarding papers. You sign the agreement with the provider and pay the provider directly.",
+    regLabel: "APMI registration (APRN)",
+    notice:
+      "Portfolio Management Services and Alternative Investment Funds are not mutual funds and are outside Finzen's AMFI registration as a Mutual Fund Distributor. They carry market risk and can lose value; fees, lock-ins and exit terms are set by the provider. Read the disclosure document or placement memorandum before you decide.",
+  },
+  {
+    id: "insurance",
+    title: "Life and health insurance",
+    short: "Term life and health cover from licensed insurers.",
+    who: "Families who want cover for income, health costs or loans.",
+    how: "We explain the features of each policy and help you complete the proposal form. Premiums are paid to the insurer directly.",
+    regLabel: "IRDAI registration",
+    notice:
+      "Insurance is the subject matter of solicitation. Insurance is not a mutual fund and is outside Finzen's AMFI registration as a Mutual Fund Distributor. Read the policy wording, exclusions and waiting periods carefully before concluding a sale. Premiums are paid only to the insurer.",
+  },
+  {
+    id: "bonds",
+    title: "Bonds and debentures",
+    short: "Government securities, corporate bonds and debentures through a SEBI-registered platform.",
+    who: "Investors who want fixed-income instruments and can hold them until maturity.",
+    how: "We introduce you to the registered platform or broker. You buy through your own demat account and pay through the platform.",
+    regLabel: "Registration of the platform or broker",
+    notice:
+      "Bonds are not mutual funds and are outside Finzen's AMFI registration as a Mutual Fund Distributor. They carry credit, interest-rate and liquidity risk; the issuer may delay or miss payments and prices can fall before maturity. Read the offer document and credit rating before you decide.",
+  },
+] as const;
+
+/** The optional services to show: switched on in settings and with a registration to display. */
+export function optionalServices(site: Pick<SiteSettings, "compliance" | "extras">) {
+  const x = site.extras;
+  const reg: Record<(typeof OPTIONAL_SERVICES)[number]["id"], string> = {
+    sif: site.compliance.sif ? site.compliance.arn : "",
+    pms: x.pms ? x.pms_reg : "",
+    insurance: x.insurance ? x.insurance_reg : "",
+    bonds: x.bonds ? x.bonds_reg : "",
+  };
+  return OPTIONAL_SERVICES.map((s) => ({ ...s, reg: reg[s.id].trim() })).filter(
+    (s) => s.reg !== "",
+  );
+}

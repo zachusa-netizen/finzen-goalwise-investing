@@ -7,6 +7,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
+import { useT } from "@/lib/i18n";
 
 export type FieldDef = {
   name: string;
@@ -43,6 +44,7 @@ export function SmartForm<T>({
   children?: ReactNode;
 }) {
   const uid = useId();
+  const { tx } = useT();
   const [values, setValues] = useState<Record<string, string>>(() =>
     Object.fromEntries(fields.map((f) => [f.name, f.initial ?? ""])),
   );
@@ -56,7 +58,7 @@ export function SmartForm<T>({
     return (
       <div role="status" className="flex gap-3 rounded-2xl bg-lime-soft p-5">
         <CheckCircle2 className="mt-0.5 size-5 shrink-0" aria-hidden />
-        <div className="text-sm">{success}</div>
+        <div className="text-sm">{typeof success === "string" ? tx(success) : success}</div>
       </div>
     );
   }
@@ -109,7 +111,7 @@ export function SmartForm<T>({
           return (
             <div key={f.name} className={f.type === "textarea" ? "sm:col-span-2" : ""}>
               <Label htmlFor={id} className="mb-1.5 block">
-                {f.label}
+                {tx(f.label)}
                 {f.required && <span aria-hidden> *</span>}
               </Label>
               {f.type === "textarea" ? (
@@ -126,9 +128,11 @@ export function SmartForm<T>({
                   className={`${inputCls} w-full border border-input px-3 text-sm`}
                   onChange={(e) => set(f.name, e.target.value)}
                 >
-                  <option value="">Select…</option>
+                  <option value="">{tx("Select…")}</option>
                   {f.options?.map((o) => (
-                    <option key={o}>{o}</option>
+                    <option key={o} value={o}>
+                      {tx(o)}
+                    </option>
                   ))}
                 </select>
               ) : f.type === "tel" ? (
@@ -157,7 +161,7 @@ export function SmartForm<T>({
               )}
               {err && (
                 <p id={`${id}-err`} className="mt-1 text-sm text-destructive">
-                  {err}
+                  {tx(err)}
                 </p>
               )}
             </div>
@@ -190,26 +194,28 @@ export function SmartForm<T>({
             htmlFor={`${uid}-consent`}
             className="text-sm font-normal leading-relaxed text-muted-foreground"
           >
-            {consentLabel ?? (
+            {consentLabel ? (
+              tx(consentLabel)
+            ) : (
               <>
-                {CONSENT_TEXT}{" "}
+                {tx(CONSENT_TEXT)}{" "}
                 <Link
                   to="/legal/$page"
                   params={{ page: "privacy" }}
                   className="font-medium text-foreground underline underline-offset-2"
                 >
-                  Privacy Policy
+                  {tx("Privacy Policy")}
                 </Link>
                 .
               </>
             )}
           </Label>
         </div>
-        {errors["consent"] && <p className="mt-1 text-sm text-destructive">{errors["consent"]}</p>}
+        {errors["consent"] && <p className="mt-1 text-sm text-destructive">{tx(errors["consent"])}</p>}
       </div>
       {failure && (
         <p role="alert" className="text-sm text-destructive">
-          {failure}
+          {tx(failure)}
         </p>
       )}
       <Button
@@ -218,10 +224,10 @@ export function SmartForm<T>({
         className="rounded-full"
         disabled={state === "sending" || !canSubmit}
       >
-        {state === "sending" ? "Sending…" : submitLabel}
+        {tx(state === "sending" ? "Sending…" : submitLabel)}
       </Button>
       <p className="text-xs text-muted-foreground">
-        Never share OTP, PIN or passwords. Finzen never asks for these.
+        {tx("Never share OTP, PIN or passwords. Finzen never asks for these.")}
       </p>
     </form>
   );

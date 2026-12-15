@@ -277,11 +277,50 @@ const DICT = {
 export type TKey = keyof typeof DICT;
 const INDEX: Record<Lang, 0 | 1 | 2> = { en: 0, ta: 1, hi: 2 };
 
-type Ctx = { lang: Lang; setLang: (l: Lang) => void; t: (k: TKey) => string };
-const LangContext = createContext<Ctx>({ lang: "en", setLang: () => {}, t: (k) => DICT[k][0] });
+/** Page text keyed by its English wording: [Tamil, Hindi]. Loaded only when a visitor leaves English. */
+export type PageText = Record<string, readonly [string, string]>;
+const NUM = /\d+(?:[.,]\d+)*/g;
+
+/** Looks up page text by its English wording; wording with numbers also matches an entry that has # in their place. */
+export function translate(dict: PageText | null, lang: Lang, s: string): string {
+  if (lang === "en" || !dict) return s;
+  const i = lang === "ta" ? 0 : 1;
+  const exact = Object.hasOwn(dict, s) ? dict[s] : undefined;
+  if (exact) return exact[i];
+  const nums = s.match(NUM);
+  const key = s.replace(NUM, "#");
+  const tpl = nums && Object.hasOwn(dict, key) ? dict[key] : undefined;
+  if (!tpl || !nums) return s;
+  let n = 0;
+  return tpl[i].replace(/#/g, () => nums[n++] ?? "");
+}
+
+type Ctx = {
+  lang: Lang;
+  setLang: (l: Lang) => void;
+  t: (k: TKey) => string;
+  tx: (s: string) => string;
+};
+const LangContext = createContext<Ctx>({
+  lang: "en",
+  setLang: () => {},
+  t: (k) => DICT[k][0],
+  tx: (s) => s,
+});
 
 export function LanguageProvider({ children }: { children: ReactNode }) {
   const [lang, setLangState] = useState<Lang>("en");
+  const [pages, setPages] = useState<PageText | null>(null);
+  useEffect(() => {
+    if (lang === "en" || pages) return;
+    let live = true;
+    void import("./i18n-pages").then((m) => {
+      if (live) setPages(m.PAGE_TEXT);
+    });
+    return () => {
+      live = false;
+    };
+  }, [lang, pages]);
   useEffect(() => {
     try {
       const saved = localStorage.getItem("finzen-lang");
@@ -302,8 +341,13 @@ export function LanguageProvider({ children }: { children: ReactNode }) {
     }
   }, []);
   const value = useMemo<Ctx>(
-    () => ({ lang, setLang, t: (k) => DICT[k][INDEX[lang]] }),
-    [lang, setLang],
+    () => ({
+      lang,
+      setLang,
+      t: (k) => DICT[k][INDEX[lang]],
+      tx: (s) => translate(pages, lang, s),
+    }),
+    [lang, setLang, pages],
   );
   return <LangContext.Provider value={value}>{children}</LangContext.Provider>;
 }

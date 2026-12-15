@@ -17,17 +17,18 @@ export function PageHero({
   intro?: string;
   children?: ReactNode;
 }) {
+  const { tx } = useT();
   return (
     <section className="border-b border-border bg-lime-soft">
       <div className="container-page py-12 md:py-16">
         {eyebrow && (
           <p className="mb-3 inline-block rounded-full bg-ink px-3 py-1 text-xs font-semibold uppercase tracking-wider text-lime">
-            {eyebrow}
+            {tx(eyebrow)}
           </p>
         )}
-        <h1 className="max-w-3xl text-3xl font-bold md:text-5xl">{title}</h1>
+        <h1 className="max-w-3xl text-3xl font-bold md:text-5xl">{tx(title)}</h1>
         {intro && (
-          <p className="mt-4 max-w-2xl text-base text-muted-foreground md:text-lg">{intro}</p>
+          <p className="mt-4 max-w-2xl text-base text-muted-foreground md:text-lg">{tx(intro)}</p>
         )}
         {children}
       </div>
@@ -48,11 +49,12 @@ export function Section({
   className?: string;
   id?: string;
 }) {
+  const { tx } = useT();
   return (
     <section id={id} className={`py-14 md:py-20 ${className}`}>
       <div className="container-page">
-        {title && <h2 className="max-w-3xl text-2xl font-bold md:text-4xl">{title}</h2>}
-        {intro && <p className="mt-3 max-w-2xl text-muted-foreground">{intro}</p>}
+        {title && <h2 className="max-w-3xl text-2xl font-bold md:text-4xl">{tx(title)}</h2>}
+        {intro && <p className="mt-3 max-w-2xl text-muted-foreground">{tx(intro)}</p>}
         <div className={title ? "mt-8" : ""}>{children}</div>
       </div>
     </section>
@@ -70,10 +72,11 @@ export function Card({ children, className = "" }: { children: ReactNode; classN
 }
 
 export function Note({ children }: { children: ReactNode }) {
+  const { tx } = useT();
   return (
     <p className="flex gap-2 rounded-2xl border border-border bg-muted p-4 text-sm text-muted-foreground">
       <Info className="mt-0.5 size-4 shrink-0" aria-hidden />
-      <span>{children}</span>
+      <span>{typeof children === "string" ? tx(children) : children}</span>
     </p>
   );
 }
@@ -134,7 +137,7 @@ export function Counter({
 }
 
 export function CtaBand() {
-  const { t } = useT();
+  const { t, tx } = useT();
   const { contact } = useSite();
   return (
     <section className="py-14">
@@ -143,7 +146,7 @@ export function CtaBand() {
           <div>
             <h2 className="text-2xl font-bold md:text-3xl">{t("sec.cta")}</h2>
             <p className="mt-2 max-w-xl text-sm text-lime/80">
-              30 minutes by video, phone or at our office. No charge, no obligation.
+              {tx("30 minutes by video, phone or at our office. No charge, no obligation.")}
             </p>
           </div>
           <div className="no-print flex flex-wrap gap-3">

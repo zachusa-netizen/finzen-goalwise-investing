@@ -19,6 +19,7 @@ import { Label } from "@/components/ui/label";
 import { Slider } from "@/components/ui/slider";
 import type { Calc } from "@/lib/calculators";
 import { inr } from "@/lib/finance";
+import { useT } from "@/lib/i18n";
 import type { Quiz } from "@/lib/quizzes";
 import { CALC_NOTE, HYPO_NOTE } from "@/lib/site";
 import { Card, Note } from "./Bits";
@@ -34,18 +35,19 @@ const short = (v: number) =>
         : String(v);
 
 export function CalcView({ calc }: { calc: Calc }) {
+  const { tx } = useT();
   const [values, setValues] = useState<Record<string, number>>(() =>
     Object.fromEntries(calc.fields.map((f) => [f.key, f.def])),
   );
   const result = useMemo(() => calc.compute((k) => values[k] ?? 0), [calc, values]);
   const set = (k: string, v: number) => setValues((s) => ({ ...s, [k]: v }));
-  const summary = `${calc.title} (Finzen)\n${result.rows.map((r) => `${r.label}: ${r.value}`).join("\n")}\n${HYPO_NOTE}`;
+  const summary = `${tx(calc.title)} (Finzen)\n${result.rows.map((r) => `${tx(r.label)}: ${r.value}`).join("\n")}\n${tx(HYPO_NOTE)}`;
   const series = result.series ?? [];
 
   return (
     <>
       <section className="print-only mb-4 flex-col gap-1" aria-hidden>
-        <h2 className="text-xl font-bold">{calc.title}</h2>
+        <h2 className="text-xl font-bold">{tx(calc.title)}</h2>
         <p className="text-xs">
           Prepared by Finzen{" "}
           <ClientOnly>
@@ -57,16 +59,16 @@ export function CalcView({ calc }: { calc: Calc }) {
             })}
           </ClientOnly>
         </p>
-        <h3 className="mt-2 font-semibold">Assumptions used</h3>
+        <h3 className="mt-2 font-semibold">{tx("Assumptions used")}</h3>
         <ul className="text-sm">
           {calc.fields.map((f) => {
             const v = values[f.key] ?? f.def;
             const shown = f.options
-              ? (f.options.find((o) => o.value === v)?.label ?? v)
+              ? tx(String(f.options.find((o) => o.value === v)?.label ?? v))
               : `${v.toLocaleString("en-IN")} ${f.unit ?? ""}`;
             return (
               <li key={f.key}>
-                {f.label}: <strong>{shown}</strong>
+                {tx(f.label)}: <strong>{shown}</strong>
               </li>
             );
           })}
@@ -74,7 +76,7 @@ export function CalcView({ calc }: { calc: Calc }) {
       </section>
       <div className="grid gap-6 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
         <Card className="no-print space-y-6">
-          <h2 className="text-lg font-semibold">Your assumptions</h2>
+          <h2 className="text-lg font-semibold">{tx("Your assumptions")}</h2>
           {calc.fields.map((f) => {
             const v = values[f.key] ?? f.def;
             const id = `f-${f.key}`;
@@ -82,7 +84,7 @@ export function CalcView({ calc }: { calc: Calc }) {
               <div key={f.key}>
                 <div className="mb-2 grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3">
                   <Label htmlFor={id} className="min-w-0 leading-snug">
-                    {f.label}
+                    {tx(f.label)}
                   </Label>
                   {f.options ? null : (
                     <div className="flex shrink-0 items-center gap-1">
@@ -112,13 +114,13 @@ export function CalcView({ calc }: { calc: Calc }) {
                   >
                     {f.options.map((o) => (
                       <option key={o.value} value={o.value}>
-                        {o.label}
+                        {tx(o.label)}
                       </option>
                     ))}
                   </select>
                 ) : (
                   <Slider
-                    aria-label={f.label}
+                    aria-label={tx(f.label)}
                     min={f.min}
                     max={f.max}
                     step={f.step}
@@ -132,14 +134,14 @@ export function CalcView({ calc }: { calc: Calc }) {
         </Card>
         <div className="space-y-6">
           <Card>
-            <h2 className="text-lg font-semibold">Illustration</h2>
+            <h2 className="text-lg font-semibold">{tx("Illustration")}</h2>
             <dl className="mt-4 divide-y divide-border">
               {result.rows.map((r) => (
                 <div
                   key={r.label}
                   className="grid grid-cols-[minmax(0,1fr)_auto] items-baseline gap-4 py-3"
                 >
-                  <dt className="text-sm text-muted-foreground">{r.label}</dt>
+                  <dt className="text-sm text-muted-foreground">{tx(r.label)}</dt>
                   <dd
                     className={`text-right tabular-nums ${r.strong ? "rounded-lg bg-lime px-2 py-0.5 text-xl font-bold text-ink" : "font-medium"}`}
                   >
@@ -180,6 +182,7 @@ export function CalcView({ calc }: { calc: Calc }) {
                             key={s}
                             type="monotone"
                             dataKey={s}
+                            name={tx(s)}
                             stroke={COLORS[i % 3] ?? ""}
                             fill={COLORS[i % 3] ?? ""}
                             fillOpacity={0.25}
@@ -212,6 +215,7 @@ export function CalcView({ calc }: { calc: Calc }) {
                           <Bar
                             key={s}
                             dataKey={s}
+                            name={tx(s)}
                             fill={COLORS[(i + 1) % 3] ?? ""}
                             radius={[8, 8, 0, 0]}
                           />
@@ -222,10 +226,10 @@ export function CalcView({ calc }: { calc: Calc }) {
                 </ClientOnly>
               </div>
             )}
-            {result.note && <p className="mt-4 text-sm text-muted-foreground">{result.note}</p>}
+            {result.note && <p className="mt-4 text-sm text-muted-foreground">{tx(result.note)}</p>}
           </Card>
           <Note>
-            {CALC_NOTE} {HYPO_NOTE}
+            {tx(CALC_NOTE)} {tx(HYPO_NOTE)}
           </Note>
           <CalcActions summary={summary} topic={calc.title} />
         </div>
@@ -234,11 +238,12 @@ export function CalcView({ calc }: { calc: Calc }) {
   );
 }
 
-function CalcActions({ summary, topic }: { summary: string; topic: string }) {
+export function CalcActions({ summary, topic }: { summary: string; topic: string }) {
+  const { tx } = useT();
   return (
     <div className="no-print flex flex-wrap gap-3">
       <Button variant="outline" className="rounded-full" onClick={() => window.print()}>
-        <Printer /> Print or save as PDF
+        <Printer /> {tx("Print or save as PDF")}
       </Button>
       <Button asChild variant="outline" className="rounded-full">
         <a
@@ -246,12 +251,12 @@ function CalcActions({ summary, topic }: { summary: string; topic: string }) {
           target="_blank"
           rel="noopener noreferrer"
         >
-          <MessageCircle /> Share on WhatsApp
+          <MessageCircle /> {tx("Share on WhatsApp")}
         </a>
       </Button>
       <Button asChild className="rounded-full">
         <Link to="/contact" search={{ topic }}>
-          Discuss this with us
+          {tx("Discuss this with us")}
         </Link>
       </Button>
     </div>
@@ -259,6 +264,7 @@ function CalcActions({ summary, topic }: { summary: string; topic: string }) {
 }
 
 export function QuizView({ quiz }: { quiz: Quiz }) {
+  const { tx } = useT();
   const [answers, setAnswers] = useState<Record<number, number>>({});
   const [done, setDone] = useState(false);
   const total = quiz.questions.length;
@@ -270,32 +276,32 @@ export function QuizView({ quiz }: { quiz: Quiz }) {
     return (
       <div className="max-w-2xl space-y-6">
         <Card>
-          <p className="text-sm text-muted-foreground">Your result</p>
+          <p className="text-sm text-muted-foreground">{tx("Your result")}</p>
           <p className="mt-2 inline-block rounded-xl bg-lime px-3 py-1 text-2xl font-bold text-ink">
-            {band.label}
+            {tx(band.label)}
           </p>
           <p className="mt-1 text-sm text-muted-foreground">
-            Score {score} of {total * 2}
+            {tx(`Score ${score} of ${total * 2}`)}
           </p>
-          <p className="mt-4 leading-relaxed">{band.text}</p>
+          <p className="mt-4 leading-relaxed">{tx(band.text)}</p>
           <ul className="mt-4 list-disc space-y-1 pl-5 text-sm text-muted-foreground">
             {band.tips.map((t) => (
-              <li key={t}>{t}</li>
+              <li key={t}>{tx(t)}</li>
             ))}
           </ul>
         </Card>
-        <Note>{quiz.disclaimer}</Note>
+        <Note>{tx(quiz.disclaimer)}</Note>
         <div className="flex flex-wrap gap-3">
           <Button
             variant="outline"
             className="rounded-full"
             onClick={() => (setAnswers({}), setDone(false))}
           >
-            Start again
+            {tx("Start again")}
           </Button>
           <Button asChild className="rounded-full">
             <Link to="/contact" search={{ topic: quiz.title }}>
-              Schedule a call
+              {tx("Schedule a call")}
             </Link>
           </Button>
         </div>
@@ -311,7 +317,7 @@ export function QuizView({ quiz }: { quiz: Quiz }) {
       {quiz.questions.map((q, i) => (
         <fieldset key={q.q} className="rounded-3xl border border-border bg-card p-5">
           <legend className="px-1 font-medium">
-            {i + 1}. {q.q}
+            {i + 1}. {tx(q.q)}
           </legend>
           <div className="mt-2 grid gap-2 sm:grid-cols-3">
             {q.options.map((o, score) => (
@@ -326,19 +332,19 @@ export function QuizView({ quiz }: { quiz: Quiz }) {
                   checked={answers[i] === score}
                   onChange={() => setAnswers((a) => ({ ...a, [i]: score }))}
                 />
-                {o}
+                {tx(o)}
               </label>
             ))}
           </div>
         </fieldset>
       ))}
-      <Note>{quiz.disclaimer}</Note>
+      <Note>{tx(quiz.disclaimer)}</Note>
       <Button type="submit" size="lg" className="rounded-full" disabled={!complete}>
-        See my result
+        {tx("See my result")}
       </Button>
       {!complete && (
         <p className="text-sm text-muted-foreground">
-          Answer all {total} questions to see your result.
+          {tx(`Answer all ${total} questions to see your result.`)}
         </p>
       )}
     </form>

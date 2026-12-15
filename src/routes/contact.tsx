@@ -26,6 +26,7 @@ import {
 } from "@/lib/form-schemas";
 import { submitBooking, submitLead, submitTicket } from "@/lib/forms.functions";
 import { getBookedSlots } from "@/lib/public.functions";
+import { useT } from "@/lib/i18n";
 import { seo } from "@/lib/seo";
 import { waLink } from "@/lib/site";
 import { useSite } from "@/lib/use-site";
@@ -52,6 +53,7 @@ const person = [
 ] as const;
 
 function Booking() {
+  const { tx } = useT();
   const { booking } = useSite();
   const today = istToday();
   const [day, setDay] = useState("");
@@ -95,11 +97,11 @@ function Booking() {
       success={
         <>
           <p className="font-semibold">
-            Your request for {booked?.day} at {booked ? formatSlot(booked.time) : ""} IST has been
-            received.
+            {tx("We have received your request for this slot:")} {booked?.day},{" "}
+            {booked ? formatSlot(booked.time) : ""} IST
           </p>
           <p className="mt-1">
-            We will confirm it with you. Keep the link below to change or cancel this call.
+            {tx("We will confirm it with you. Keep the link below to change or cancel this call.")}
           </p>
           {booked && (
             <Link
@@ -107,18 +109,18 @@ function Booking() {
               params={{ token: booked.token }}
               className="mt-2 inline-block font-medium underline"
             >
-              Manage or cancel this booking
+              {tx("Manage or cancel this booking")}
             </Link>
           )}
           <Button variant="outline" size="sm" className="mt-3 rounded-full" onClick={download}>
-            Add to calendar (.ics)
+            {tx("Add to calendar (.ics)")}
           </Button>
         </>
       }
     >
       <div>
         <Label htmlFor="book-day" className="mb-1.5 block">
-          Date (India time) *
+          {tx("Date (India time)")} *
         </Label>
         <input
           id="book-day"
@@ -131,13 +133,13 @@ function Booking() {
         />
         {day && !ok && (
           <p className="mt-1 text-sm text-destructive">
-            We are closed on that day. Please choose another date.
+            {tx("We are closed on that day. Please choose another date.")}
           </p>
         )}
       </div>
       {ok && (
         <fieldset>
-          <legend className="mb-2 text-sm font-medium">30-minute slots (IST)</legend>
+          <legend className="mb-2 text-sm font-medium">{tx("30-minute slots (IST)")}</legend>
           <div className="grid grid-cols-3 gap-2 sm:grid-cols-4">
             {slotsFor(booking).map((s) => {
               const busy = taken.data?.includes(s) ?? false;
@@ -162,6 +164,7 @@ function Booking() {
 }
 
 function Contact() {
+  const { tx } = useT();
   const { contact } = useSite();
   const { topic } = Route.useSearch();
   const sendLead = useServerFn(submitLead);
@@ -179,16 +182,16 @@ function Contact() {
             <Tabs defaultValue={topic ? "enquiry" : "book"}>
               <TabsList className="mb-6 h-auto flex-wrap justify-start gap-1 rounded-2xl">
                 <TabsTrigger value="book" className="rounded-xl">
-                  Book a call
+                  {tx("Book a call")}
                 </TabsTrigger>
                 <TabsTrigger value="enquiry" className="rounded-xl">
-                  Send an enquiry
+                  {tx("Send an enquiry")}
                 </TabsTrigger>
                 <TabsTrigger value="service" className="rounded-xl">
-                  Existing client? Get service help
+                  {tx("Existing client? Get service help")}
                 </TabsTrigger>
                 <TabsTrigger value="data" className="rounded-xl">
-                  My data
+                  {tx("My data")}
                 </TabsTrigger>
               </TabsList>
               <TabsContent value="book">
@@ -240,8 +243,7 @@ function Contact() {
               </TabsContent>
               <TabsContent value="data">
                 <p className="mb-4 text-sm text-muted-foreground">
-                  Under the DPDP Act 2023 you can ask us to give you, correct or delete the personal
-                  data we hold about you.
+                  {tx("Under the DPDP Act 2023 you can ask us to give you, correct or delete the personal data we hold about you.")}
                 </p>
                 <SmartForm
                   schema={leadSchema}
@@ -270,7 +272,7 @@ function Contact() {
           </Card>
           <aside className="space-y-4">
             <Card>
-              <h2 className="text-lg font-semibold">Reach us directly</h2>
+              <h2 className="text-lg font-semibold">{tx("Reach us directly")}</h2>
               <address className="mt-3 space-y-2 text-sm not-italic text-muted-foreground">
                 <p>{contact.address}</p>
                 <p>
@@ -296,7 +298,7 @@ function Contact() {
                       target="_blank"
                       rel="noopener noreferrer"
                     >
-                      Follow our WhatsApp Channel
+                      {tx("Follow our WhatsApp Channel")}
                     </a>
                   </p>
                 )}
@@ -309,8 +311,7 @@ function Contact() {
               </address>
             </Card>
             <p className="rounded-2xl bg-gold p-4 text-sm font-medium text-gold-foreground">
-              Never share OTP, PIN or passwords. Finzen never asks for these. We do not collect PAN,
-              Aadhaar or bank details on this website.
+              {tx("Never share OTP, PIN or passwords. Finzen never asks for these. We do not collect PAN, Aadhaar or bank details on this website.")}
             </p>
           </aside>
         </div>
