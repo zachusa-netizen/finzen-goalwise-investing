@@ -37,7 +37,7 @@ describe("weekly summary digest", () => {
       [
         row({
           message:
-            "Portfolio checkup score: 76 / 100. Topics to discuss: Money for emergencies, Your running SIPs.",
+            "Portfolio checkup score: 76 / 100. Topics to discuss: Money for emergencies, Confirm SIP details.",
         }),
         row({ message: "Portfolio checkup score: 60 / 100. Topics to discuss: Money for emergencies." }),
         row({ message: "Portfolio checkup score: 100 / 100. Topics to discuss: none." }),
@@ -48,7 +48,7 @@ describe("weekly summary digest", () => {
     expect(d.averageScore).toBe(79);
     expect(d.topics).toEqual([
       { label: "Money for emergencies", count: 2 },
-      { label: "Your running SIPs", count: 1 },
+      { label: "Confirm SIP details", count: 1 },
     ]);
     expect(d.notes).toEqual([]);
   });

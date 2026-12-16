@@ -235,7 +235,7 @@ function reversedPairs(s: CasScheme): Set<CasTxn> {
 
 /**
  * How many instalment labels ("7/120") were paid more than once in one scheme in the 12 months before
- * the statement date, which points to two SIPs running side by side. Reversed instalments are left out.
+ * the statement date, which the client is asked to confirm. Reversed instalments are left out.
  */
 export function duplicateSipCount(s: CasScheme): number {
   const asOn = statementDate(s);
@@ -451,20 +451,27 @@ export type PartKey =
   | "core"
   | "regular"
   | "on_time"
-  | "overlap"
   | "kyc";
 export type ScorePart = { key: PartKey; label: string; points: number; max: number; tip: string };
 
 const daysBetween = (a: string, b: string) => (Date.parse(b) - Date.parse(a)) / 86400000;
 const METALS = /gold|silver|commodit/i;
 const CORE_EQUITY = /large|flexi|multi.?cap|index|nifty|sensex|bluechip|focused/i;
+/** Shown beside the score, never counted in it. */
+export const SIP_NOTE =
+  "The same SIP instalment number appears more than once in a scheme in the last 12 months. Please confirm whether two SIPs in that scheme are intended.";
 const pct = (share: number) => `${Math.round(share * 100)}%`;
 
 /**
  * A 0-100 checkup score about the shape and upkeep of a portfolio (spread, regular investing, paperwork).
  * It is an observation for discussion and says nothing about the quality or future returns of any scheme.
  */
-export function casScore(reports: readonly SchemeReport[]): { score: number; parts: ScorePart[] } {
+export function casScore(reports: readonly SchemeReport[]): {
+  score: number;
+  parts: ScorePart[];
+  /** An unscored note to confirm, set when an instalment number repeats; otherwise null. */
+  sipNote: string | null;
+} {
   const held = reports.filter((r) => r.scheme.value > 0);
   const total = held.reduce((s, r) => s + r.scheme.value, 0);
   const share = (pick: (r: SchemeReport) => boolean) =>
@@ -520,8 +527,8 @@ export function casScore(reports: readonly SchemeReport[]): { score: number; par
     {
       key: "buffer",
       label: "Safety buffer",
-      max: 10,
-      points: none ? 0 : debt >= 0.05 ? 10 : hybrid >= 0.05 ? 5 : 0,
+      max: 15,
+      points: none ? 0 : debt >= 0.05 ? 15 : hybrid >= 0.05 ? 8 : 0,
       tip:
         debt >= 0.05
           ? `Debt schemes hold ${pct(debt)} of the total.`
@@ -532,8 +539,8 @@ export function casScore(reports: readonly SchemeReport[]): { score: number; par
     {
       key: "core",
       label: "Core equity holding",
-      max: 10,
-      points: core ? 10 : equity.length > 0 ? 4 : 0,
+      max: 15,
+      points: core ? 15 : equity.length > 0 ? 6 : 0,
       tip: core
         ? "A broad equity scheme (large cap, flexi cap, multi cap, index or focused) is among your holdings."
         : equity.length > 0
@@ -561,16 +568,6 @@ export function casScore(reports: readonly SchemeReport[]): { score: number; par
           : `${missed} instalment${missed === 1 ? " was" : "s were"} not paid in the last 12 months. Keeping enough balance on the SIP date avoids this.`,
     },
     {
-      key: "overlap",
-      label: "No overlapping SIPs",
-      max: 10,
-      points: none ? 0 : repeats === 0 ? 10 : repeats <= 2 ? 5 : 0,
-      tip:
-        repeats === 0
-          ? "No instalment number repeats within a scheme in the last 12 months."
-          : `${repeats} instalment number${repeats === 1 ? " appears" : "s appear"} more than once in the same scheme in the last 12 months, which can mean two SIPs running side by side.`,
-    },
-    {
       key: "kyc",
       label: "KYC status",
       max: 10,
@@ -580,7 +577,7 @@ export function casScore(reports: readonly SchemeReport[]): { score: number; par
         : "KYC does not show as OK on every folio. This can block future transactions.",
     },
   ];
-  return { score: parts.reduce((s, p) => s + p.points, 0), parts };
+  return { score: parts.reduce((s, p) => s + p.points, 0), parts, sipNote: repeats > 0 ? SIP_NOTE : null };
 }
 
 export type OpportunityTag = "rebalance" | "goal_mapping" | "emergency_fund" | "sip_review" | "new_sip";
@@ -590,7 +587,7 @@ const TOPICS: readonly { tag: OpportunityTag; title: string; from: readonly Part
   { tag: "rebalance", title: "Spread across schemes and asset types", from: ["spread", "mix", "core"] },
   { tag: "goal_mapping", title: "A goal for each scheme", from: ["count"] },
   { tag: "emergency_fund", title: "Money for emergencies", from: ["buffer"] },
-  { tag: "sip_review", title: "Your running SIPs", from: ["overlap", "on_time"] },
+  { tag: "sip_review", title: "Confirm SIP details", from: ["on_time"] },
   { tag: "new_sip", title: "A regular monthly investment", from: ["regular"] },
 ];
 
@@ -598,9 +595,16 @@ const TOPICS: readonly { tag: OpportunityTag; title: string; from: readonly Part
  * Topics worth a conversation, one for each area where the score falls short, with the observation behind it.
  * Carries no amounts, scheme names or personal details.
  */
-export function casOpportunities(parts: readonly ScorePart[]): Opportunity[] {
+export function casOpportunities(
+  parts: readonly ScorePart[],
+  sipNote: string | null = null,
+): Opportunity[] {
   const out: Opportunity[] = [];
   for (const topic of TOPICS) {
+    if (topic.tag === "sip_review" && sipNote) {
+      out.push({ tag: topic.tag, title: topic.title, tip: sipNote });
+      continue;
+    }
     const part = topic.from
       .map((key) => parts.find((p) => p.key === key))
       .find((p) => p && p.points < p.max);

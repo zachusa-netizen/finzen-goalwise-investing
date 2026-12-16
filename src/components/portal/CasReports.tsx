@@ -104,7 +104,7 @@ export function CasReports({
     [schemes, kinds],
   );
   const score = useMemo(() => casScore(reports), [reports]);
-  const topics = useMemo(() => casOpportunities(score.parts), [score]);
+  const topics = useMemo(() => casOpportunities(score.parts, score.sipNote), [score]);
   const fy = useMemo(() => gainsByFy(reports), [reports]);
 
   const total = reports.reduce((s, r) => s + r.scheme.value, 0);
@@ -262,6 +262,15 @@ export function CasReports({
                   </li>
                 ))}
               </ul>
+              {score.sipNote && (
+                <p
+                  data-testid="sip-note"
+                  className="mt-4 rounded-md border border-border bg-muted/50 p-3 text-xs text-muted-foreground"
+                >
+                  <span className="font-semibold text-foreground">Please confirm (not scored): </span>
+                  {score.sipNote}
+                </p>
+              )}
             </Card>
           </div>
 

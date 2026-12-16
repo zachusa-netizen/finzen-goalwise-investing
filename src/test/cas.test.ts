@@ -75,10 +75,11 @@ describe("reading a consolidated account statement", () => {
   it("scores out of 100", () => {
     const { score, parts } = casScore(reports);
     expect(parts.reduce((s, p) => s + p.max, 0)).toBe(100);
-    // 2 schemes 6, largest 62% of total 4, two asset types 15, debt buffer 10, flexi cap 10,
-    // no recent SIP 4, nothing unpaid 5, no repeated instalment 10, KYC not OK everywhere 3
+    // 2 schemes 6, largest 62% of total 4, two asset types 15, debt buffer 15, flexi cap 15,
+    // no recent SIP 4, nothing unpaid 5, KYC not OK everywhere 3
     expect(score).toBe(67);
-    expect(parts.map((p) => p.max)).toEqual([10, 15, 15, 10, 10, 15, 5, 10, 10]);
+    expect(casScore(reports).sipNote).toBeNull();
+    expect(parts.map((p) => p.max)).toEqual([10, 15, 15, 15, 15, 15, 5, 10]);
   });
 });
 
@@ -101,9 +102,9 @@ const HEAVY = [
   "Closing Unit Balance: 50.000 Nav as on 30-NOV-2025: INR 7.00 Valuation on 01-Dec-2025: INR 350.00",
 ];
 
-describe("checkup score on a gold-heavy portfolio with overlapping SIPs", () => {
+describe("checkup score on a gold-heavy portfolio with a repeated SIP instalment", () => {
   const schemes = parseCas(HEAVY);
-  const { score, parts } = casScore(schemes.map((s) => analyseScheme(s)));
+  const { score, parts, sipNote } = casScore(schemes.map((s) => analyseScheme(s)));
   const points = Object.fromEntries(parts.map((p) => [p.key, p.points]));
 
   it("counts an instalment number paid twice, but not one that was reversed", () => {
@@ -111,24 +112,35 @@ describe("checkup score on a gold-heavy portfolio with overlapping SIPs", () => 
     expect(duplicateSipCount(schemes[1]!)).toBe(2); // 3/60 and 4/60; the first 5/60 was not paid
   });
 
-  it("marks down heavy gold, no debt, no broad equity scheme and repeated instalments", () => {
+  it("marks down heavy gold, no debt, and no broad equity scheme", () => {
     expect(points).toEqual({
       count: 6, // 2 schemes
       spread: 4, // largest scheme 65%
       mix: 6, // gold over 25%
       buffer: 0, // no debt or hybrid
-      core: 4, // small cap only
+      core: 6, // small cap only
       regular: 4, // last SIP over 120 days ago
       on_time: 3, // one unpaid instalment
-      overlap: 5, // two repeated instalment numbers
       kyc: 10,
     });
-    expect(score).toBe(42);
+    expect(score).toBe(39);
     expect(score).toBeLessThan(100);
   });
 
+  it("shows a repeated instalment number as an unscored note to confirm", () => {
+    expect(parts.some((p) => /overlap/i.test(`${p.key} ${p.label}`))).toBe(false);
+    expect(sipNote).toMatch(/more than once/);
+    expect(sipNote).toMatch(/confirm/i);
+    // the note alone raises the topic and costs no points
+    const full = parts.map((p) => ({ ...p, points: p.max }));
+    expect(full.reduce((s, p) => s + p.points, 0)).toBe(100);
+    expect(casOpportunities(full, sipNote)).toEqual([
+      { tag: "sip_review", title: "Confirm SIP details", tip: sipNote },
+    ]);
+  });
+
   it("turns the gaps into topics to discuss, without amounts or scheme names", () => {
-    const topics = casOpportunities(parts);
+    const topics = casOpportunities(parts, sipNote);
     expect(topics.map((o) => o.tag)).toEqual([
       "rebalance",
       "goal_mapping",
@@ -146,7 +158,7 @@ describe("checkup score on a gold-heavy portfolio with overlapping SIPs", () => 
 
   it("keeps every observation neutral", () => {
     const flexi = casScore(parseCas(LINES).map((s) => analyseScheme(s))).parts;
-    const text = [...parts, ...flexi, ...casOpportunities(parts)]
+    const text = [...parts, ...flexi, ...casOpportunities(parts, sipNote)]
       .map((p) => `${"label" in p ? p.label : p.title} ${p.tip}`)
       .join(" ");
     expect(text).not.toMatch(/\b(rating|best|guaranteed)\b/i);
