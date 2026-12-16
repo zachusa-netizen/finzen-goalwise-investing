@@ -54,7 +54,7 @@ export function CasReports({
 }: {
   full: boolean;
   /** Receives the score (null when nothing could be assessed) and topic names; never any statement data. */
-  after?: (score: number | null, topics: string[]) => ReactNode;
+  after?: (score: number | null, topics: string[], coverage: number) => ReactNode;
 }) {
   const [schemes, setSchemes] = useState<CasScheme[] | null>(null);
   const [kinds, setKinds] = useState<Record<string, AssetKind>>({});
@@ -203,7 +203,7 @@ export function CasReports({
         <>
           <HealthCheck reports={reports} health={health} />
 
-          {after?.(health.score, [...new Set(health.attention.map((x) => x.topic))])}
+          {after?.(health.score, [...new Set(health.attention.map((x) => x.topic))], health.coverage)}
 
           {full && (
             <>

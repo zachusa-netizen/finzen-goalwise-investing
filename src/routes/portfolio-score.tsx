@@ -22,7 +22,15 @@ export const Route = createFileRoute("/portfolio-score")({
 });
 
 /** Section 7: an optional request for a conversation. Only the score and topic names go with it. */
-function ReviewRequest({ score, topics }: { score: number | null; topics: string[] }) {
+function ReviewRequest({
+  score,
+  topics,
+  coverage,
+}: {
+  score: number | null;
+  topics: string[];
+  coverage: number;
+}) {
   const send = useServerFn(submitReview);
   const [open, setOpen] = useState(false);
   return (
@@ -44,14 +52,15 @@ function ReviewRequest({ score, topics }: { score: number | null; topics: string
           <div className="mt-5">
             <p className="mb-4 rounded-md border border-border bg-muted/50 p-3 text-sm">
               Your statement and its figures stay on this device. Only your contact details, the
-              score and the topic names from &ldquo;What needs attention&rdquo; are sent.
+              score with its assessment coverage and the topic names from &ldquo;What needs
+              attention&rdquo; are sent.
             </p>
             <SmartForm
               schema={reviewSchema}
               extra={{
                 kind: "contact",
                 interest: "Portfolio Health Check",
-                message: reviewMessage(score, topics),
+                message: reviewMessage(score, topics, coverage),
               }}
               fields={[
                 { name: "name", label: "Name", required: true, autoComplete: "name" },
@@ -102,7 +111,9 @@ function PortfolioScore() {
       <Section>
         <CasReports
           full={false}
-          after={(score, topics) => <ReviewRequest score={score} topics={topics} />}
+          after={(score, topics, coverage) => (
+            <ReviewRequest score={score} topics={topics} coverage={coverage} />
+          )}
         />
         <div className="mt-8 space-y-3">
           <Note>

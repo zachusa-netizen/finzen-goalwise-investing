@@ -6,6 +6,7 @@ import { Card } from "@/components/site/Bits";
 import { Button } from "@/components/ui/button";
 import type { SchemeReport } from "@/lib/cas";
 import {
+  diversificationMeasures,
   fundQuality,
   HEALTH_LIMITS,
   MEASURE_NEEDS,
@@ -13,6 +14,8 @@ import {
   overlapMatrix,
   planOf,
   QUALITY_MEASURES,
+  SIP_STATUS,
+  THRESHOLD_NOTE,
   type Health,
 } from "@/lib/cas-health";
 import { getFundMeasures } from "@/lib/fund-data.functions";
@@ -57,6 +60,8 @@ export function HealthCheck({ reports, health }: { reports: SchemeReport[]; heal
   const funds = useMemo(() => fundQuality(reports), [reports]);
   const pairs = useMemo(() => overlapMatrix(reports), [reports]);
   const measured = pairs.filter((p) => p.status === "done");
+  const measures = useMemo(() => diversificationMeasures(f, pairs), [f, pairs]);
+  const preliminary = health.score !== null && health.band === null;
   const source = `Source: your account statement, valued on ${day(f.asOn)}${
     f.firstDate ? `; period ${day(f.firstDate)} to ${day(f.asOn)}` : ""
   }.`;
@@ -94,7 +99,7 @@ export function HealthCheck({ reports, health }: { reports: SchemeReport[]; heal
             sub={
               f.costComplete
                 ? "Cost of the units you hold"
-                : `Cost is known for ${f.knownSchemes} of ${f.schemes} schemes (${inr(f.cost)}); the rest began before this statement.`
+                : `Cost is known for ${f.knownSchemes} of ${f.holdings} holdings (${inr(f.cost)}); the rest began before this statement.`
             }
           />
           <Fact
@@ -111,12 +116,18 @@ export function HealthCheck({ reports, health }: { reports: SchemeReport[]; heal
             value={fresh || day(f.asOn)}
             sub={f.ageDays === null ? "" : `Statement valued ${f.ageDays} days ago`}
           />
-          <Fact label="Schemes" value={String(f.schemes)} />
+          <Fact
+            label="Schemes"
+            value={String(f.schemes)}
+            {...(f.holdings > f.schemes
+              ? { sub: `Held as ${f.holdings} holdings: a scheme in two folios is counted once.` }
+              : {})}
+          />
           <Fact label="Fund houses (AMCs)" value={f.amcs === null ? "Not read" : String(f.amcs)} />
           <Fact
-            label="Running SIPs"
-            value={String(f.activeSips)}
-            sub={`With an instalment in the ${HEALTH_LIMITS.activeSipDays} days before the statement date`}
+            label="Recurring purchases identified"
+            value={String(f.sipInstalments)}
+            sub={`SIP-labelled purchases in ${f.sipSchemes} holding${f.sipSchemes === 1 ? "" : "s"}. ${SIP_STATUS}`}
           />
           <div className="rounded-2xl border border-border bg-background p-4">
             <dt className="text-sm text-muted-foreground">Asset allocation</dt>
@@ -146,19 +157,45 @@ export function HealthCheck({ reports, health }: { reports: SchemeReport[]; heal
         <div className="grid gap-6 lg:grid-cols-3">
           <Card className="bg-ink text-lime">
             <p className="text-sm font-semibold uppercase tracking-wider">Finzen Portfolio Health Score</p>
-            <p data-testid="health-score" className="mt-3 font-display text-6xl font-bold tabular-nums">
+            <p className="mt-3 text-sm font-semibold">
+              {health.score === null
+                ? "Not assessed"
+                : preliminary
+                  ? "Preliminary observation"
+                  : "Score"}
+            </p>
+            <p data-testid="health-score" className="font-display text-6xl font-bold tabular-nums">
               {health.score ?? "–"}
               <span className="text-2xl font-semibold text-lime/70"> / 100</span>
             </p>
-            <p className="mt-2 text-lg font-semibold">
+            {health.band && <p className="mt-2 text-lg font-semibold">{health.band}</p>}
+            <dl className="mt-4 grid grid-cols-2 gap-3 border-t border-lime/30 pt-4">
+              <div>
+                <dt className="text-xs font-semibold uppercase tracking-wider">Assessment coverage</dt>
+                <dd data-testid="health-coverage" className="mt-1 text-2xl font-bold tabular-nums">
+                  {health.coverage}
+                  <span className="text-base font-semibold text-lime/70"> / 100 points</span>
+                </dd>
+              </div>
+              <div>
+                <dt className="text-xs font-semibold uppercase tracking-wider">Not assessed</dt>
+                <dd data-testid="health-unassessed" className="mt-1 text-2xl font-bold tabular-nums">
+                  {100 - health.coverage}%
+                </dd>
+              </div>
+            </dl>
+            <p data-testid="health-coverage-note" className="mt-3 text-sm">
               {health.score === null
-                ? "Not assessed"
-                : (health.band ?? "Preliminary observation")}
+                ? "None of the 100 points could be assessed from this statement because supporting data is unavailable."
+                : `${preliminary ? "Preliminary observation" : "Score"}: ${health.score}/100. Assessment coverage: ${health.coverage}/100 points. The remaining ${100 - health.coverage} points could not be assessed because supporting data is unavailable.`}
             </p>
-            <p className="mt-2 text-sm">
-              Worked out on {health.coverage} of 100 points. The other {100 - health.coverage} need
-              information a statement does not hold and are marked &ldquo;Not assessed&rdquo;, not guessed.
-            </p>
+            {preliminary && (
+              <p className="mt-2 text-sm">
+                {health.score}/100 is the share earned of the {health.coverage} points that could be
+                assessed. It is not a score for the whole portfolio, and no health band is shown
+                until at least {HEALTH_LIMITS.bandCoverage} points can be assessed.
+              </p>
+            )}
             <p className="mt-3 text-xs text-lime/80">
               An educational portfolio observation. It is not a SEBI rating, a rating of any scheme
               or a guarantee of returns, and it is not investment advice.
@@ -226,6 +263,41 @@ export function HealthCheck({ reports, health }: { reports: SchemeReport[]; heal
             )}
           </Card>
         </div>
+        <Card>
+          <h3 className="text-lg font-bold">SIP records in this statement</h3>
+          <dl className="mt-3 grid gap-4 text-sm sm:grid-cols-3">
+            <div>
+              <dt className="font-semibold">Recurring purchases identified</dt>
+              <dd className="mt-1 text-muted-foreground">
+                {f.sipInstalments === 0
+                  ? "None in the period this statement covers."
+                  : `${f.sipInstalments} SIP-labelled purchase${f.sipInstalments === 1 ? "" : "s"} in ${f.sipSchemes} holding${f.sipSchemes === 1 ? "" : "s"}; the latest on ${day(f.lastSip ?? "")}. ${f.recentSips} holding${f.recentSips === 1 ? " has" : "s have"} one in the ${HEALTH_LIMITS.activeSipDays} days before the statement date.`}
+              </dd>
+            </div>
+            <div>
+              <dt className="font-semibold">Inferred frequency</dt>
+              <dd className="mt-1 text-muted-foreground">
+                {f.sipFrequencies.length === 0
+                  ? "Nothing to infer."
+                  : `${f.sipFrequencies.map((q) => `${q.label} (${q.count} holding${q.count === 1 ? "" : "s"})`).join(", ")}. Inferred from the gaps between past purchase dates; it is not a mandate record.`}
+              </dd>
+            </div>
+            <div>
+              <dt className="font-semibold">Active mandate</dt>
+              <dd data-testid="sip-status" className="mt-1 font-semibold">
+                {SIP_STATUS}
+              </dd>
+              <dd className="mt-1 text-muted-foreground">
+                {f.sipRegistered + f.sipCeased === 0
+                  ? "No SIP registration or cancellation line is printed in this statement."
+                  : `The statement prints a SIP registration line in ${f.sipRegistered} holding${f.sipRegistered === 1 ? "" : "s"} and a cancellation or cessation line in ${f.sipCeased}.`}{" "}
+                A statement records the past up to its date. Whether a mandate is active today can
+                be confirmed only with the fund house or your bank.
+              </dd>
+            </div>
+          </dl>
+          <p className="mt-3 text-xs text-muted-foreground">{source}</p>
+        </Card>
       </section>
 
       <div className="grid gap-6 lg:grid-cols-2">
@@ -322,6 +394,12 @@ export function HealthCheck({ reports, health }: { reports: SchemeReport[]; heal
                       <dd>
                         {x.plan === "Not stated" && m?.schemeName ? planOf(m.schemeName) : x.plan} ·{" "}
                         {x.option}
+                        <span className="block text-xs text-muted-foreground">
+                          Read from:{" "}
+                          {x.plan === "Not stated" && m?.schemeName && planOf(m.schemeName) !== "Not stated"
+                            ? "scheme name published by AMFI"
+                            : x.planFrom}
+                        </span>
                       </dd>
                     </div>
                     <div>
@@ -447,11 +525,30 @@ export function HealthCheck({ reports, health }: { reports: SchemeReport[]; heal
                 ? "Overlap analysis complete"
                 : `Overlap analysis incomplete: holdings are missing for ${pairs.length - measured.length} of ${pairs.length} scheme pairs.`}
           </p>
+          <h4 className="mt-5 font-bold">Five separate measures</h4>
+          <p className="mt-1 text-sm text-muted-foreground">
+            Each is reported on its own. A spread across fund houses or schemes does not establish
+            that the underlying holdings are diversified.
+          </p>
+          <ul data-testid="div-measures" className="mt-3 divide-y divide-border rounded-2xl border border-border">
+            {measures.map((m) => (
+              <li key={m.key} className="grid gap-x-4 gap-y-1 p-3 text-sm sm:grid-cols-[minmax(0,14rem)_minmax(0,1fr)]">
+                <div>
+                  <p className="font-semibold">{m.name}</p>
+                  <span className={badge}>{m.status}</span>
+                </div>
+                <div>
+                  <p>{m.value}</p>
+                  {m.threshold && <p className="mt-1 text-muted-foreground">Threshold used: {m.threshold}</p>}
+                  <p className="mt-1 text-xs text-muted-foreground">{m.note}</p>
+                </div>
+              </li>
+            ))}
+          </ul>
+          <p data-testid="threshold-note" className="mt-3 text-sm font-medium">
+            {THRESHOLD_NOTE}
+          </p>
           <ul className="mt-4 space-y-2 text-sm">
-            {f.topSchemeShare !== null && f.schemes > 1 && (
-              <li>Largest scheme: {pct(f.topSchemeShare)} of the value.</li>
-            )}
-            {f.topAmcShare !== null && <li>Largest fund house: {pct(f.topAmcShare)} of the value.</li>}
             {f.sameCategory.length > 0 && (
               <li>
                 Schemes with the same category wording in their names: {f.sameCategory.join(", ")}.
@@ -459,14 +556,15 @@ export function HealthCheck({ reports, health }: { reports: SchemeReport[]; heal
               </li>
             )}
             <li>
-              Running SIPs: {f.activeSips}
+              Holdings with a recurring purchase in the {HEALTH_LIMITS.activeSipDays} days before the
+              statement date: {f.recentSips}
               {f.smallSips > 0 &&
                 `, of which ${f.smallSips} ${f.smallSips === 1 ? "is" : "are"} of ${inr(HEALTH_LIMITS.smallSip)} or less an instalment`}
-              .
+              . {SIP_STATUS}
             </li>
             <li>
-              Not assessed: unique underlying stocks, common stocks, sector concentration, large,
-              mid and small-cap exposure and investment style. These need portfolio disclosures.
+              Also not assessed: unique underlying stocks, common stocks and investment style. These
+              need portfolio disclosures.
             </li>
           </ul>
           {pairs.length > 0 && (

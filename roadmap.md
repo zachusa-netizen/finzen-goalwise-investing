@@ -18,4 +18,6 @@
 - [x] WhatsApp Channel link in footer and contact page
 - [x] Portfolio Health Check on /portfolio-score: 8-part score, snapshot, working well / needs attention, fund quality, diversification check, review request form
 - [x] Fund rolling returns, standard deviation and drawdown from public NAV history, fetched on the visitor's click
-- [ ] Not assessed until a data source is chosen: benchmark and category comparison, Sharpe/Sortino (needs a published risk-free rate), costs, manager, sector/market-cap and stock overlap (84 of 100 score points)
+- [ ] Not assessed until a data source is chosen: benchmark and category comparison, Sharpe/Sortino (needs a published risk-free rate), costs, manager, sector/market-cap and stock overlap (90 of 100 score points)
+- [x] Health Check refinements: three coverage figures, SIP status not verified, five separate diversification measures, thresholds shown as indicative
+- [ ] Health Check not production-ready: untested with real CAMS/KFintech statements, a password-locked file, a real admin sign-in and the owner's inbox receipt of the notification (waits on owner's samples and sign-in)

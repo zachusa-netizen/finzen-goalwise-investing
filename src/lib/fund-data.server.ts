@@ -95,7 +95,11 @@ export async function loadFundMeasures(isins: readonly string[]): Promise<FundMe
       return {
         ...base,
         measures,
-        note: measures ? null : "NAV history for this scheme could not be fetched just now.",
+        note: measures
+          ? null
+          : points
+            ? "The published NAV history of this scheme is too short to work out any measure."
+            : "NAV history for this scheme could not be fetched just now.",
       };
     }),
   );

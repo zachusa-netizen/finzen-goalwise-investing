@@ -3,8 +3,13 @@ import { analyseScheme, parseCas, SIP_NOTE } from "@/lib/cas";
 import {
   casHealth,
   categoryOf,
+  diversificationMeasures,
   fundQuality,
   HEALTH_WEIGHTS,
+  planHeld,
+  SIP_STATUS,
+  sipFrequency,
+  THRESHOLD_NOTE,
   overlapClass,
   overlapMatrix,
   overlapPct,
@@ -14,7 +19,7 @@ import {
 } from "@/lib/cas-health";
 import { findProhibited } from "@/lib/compliance";
 import { reviewSchema } from "@/lib/form-schemas";
-import { HEAVY, LINES } from "./cas-samples";
+import { HEAVY, LINES, MIXED } from "./cas-samples";
 
 const reportsOf = (lines: string[]) => parseCas(lines).map((s) => analyseScheme(s));
 const points = (h: ReturnType<typeof casHealth>) =>
@@ -32,13 +37,13 @@ describe("portfolio health score", () => {
   it("marks what a statement cannot support as not assessed instead of guessing", () => {
     expect(points(sample)).toEqual({
       quality: [null, 0, "Not assessed"],
-      diversification: [4, 6, "Partly assessed"], // two fund houses, the larger holds 62%
+      diversification: [null, 0, "Not assessed"], // needs stock holdings; fund houses do not count here
       allocation: [null, 0, "Not assessed"],
       risk: [null, 0, "Not assessed"],
       goals: [null, 0, "Not assessed"],
       sip: [3, 5, "Assessed"], // last instalment long ago, nothing unpaid in 12 months
       cost: [null, 0, "Not assessed"],
-      concentration: [1, 5, "Assessed"], // largest scheme 62%
+      concentration: [2, 5, "Assessed"], // largest scheme 62% (3 points at stake), largest fund house 62% (2)
     });
     for (const p of sample.parts.filter((x) => x.status === "Not assessed")) {
       expect(p.confidence).toBe("None");
@@ -47,10 +52,10 @@ describe("portfolio health score", () => {
   });
 
   it("scales the score to the assessed points and gives no band on thin coverage", () => {
-    expect(sample.coverage).toBe(16);
-    expect(sample.score).toBe(50); // 8 of 16
+    expect(sample.coverage).toBe(10);
+    expect(sample.score).toBe(50); // 3 + 2 of 10
     expect(sample.band).toBeNull();
-    expect(heavy.score).toBe(31); // 2 + 2 + 1 of 16
+    expect(heavy.score).toBe(30); // 2 + 1 of 10
   });
 
   it("does not mark a single scheme down for being the only one", () => {
@@ -72,8 +77,8 @@ describe("portfolio health score", () => {
       "SIP details",
       "SIP details",
       "SIP details",
-      "Concentration",
-      "Fund house spread",
+      "Scheme concentration",
+      "Fund house concentration",
     ]);
     expect(heavy.sipNote).toBe(SIP_NOTE);
     expect(sample.attention.map((a) => a.topic)).toContain("KYC status");
@@ -97,6 +102,107 @@ describe("portfolio health score", () => {
       .join(" ");
     expect(text).not.toMatch(/\b(best|guaranteed|redeem|sell|switch to|buy|should)\b/i);
     expect(findProhibited(text)).toEqual([]);
+  });
+});
+
+describe("score coverage", () => {
+  it("never gives a band below 50 assessed points, whatever the scaled score", () => {
+    const mixed = casHealth(reportsOf(MIXED), "2025-12-10");
+    expect([mixed.score, mixed.coverage, mixed.band]).toEqual([70, 10, null]); // 5 + 2 of 10
+    expect(100 - mixed.coverage).toBe(90);
+  });
+});
+
+describe("SIP records", () => {
+  const facts = casHealth(reportsOf(MIXED), "2025-12-10").facts;
+
+  it("keeps identified purchases, inferred frequency and mandate records apart", () => {
+    expect([facts.sipInstalments, facts.sipSchemes, facts.recentSips]).toEqual([6, 1, 1]);
+    expect(facts.sipFrequencies).toEqual([{ label: "Monthly", count: 1 }]);
+    expect([facts.sipRegistered, facts.sipCeased]).toEqual([1, 1]); // lines printed in the statement
+  });
+
+  it("infers a frequency only from three or more instalment dates", () => {
+    expect(sipFrequency(["2025-01-10", "2025-02-10"])).toBeNull();
+    expect(sipFrequency(["2025-01-06", "2025-01-13", "2025-01-20"])).toBe("Weekly");
+    expect(sipFrequency(["2025-01-10", "2025-04-10", "2025-07-10"])).toBe("Quarterly");
+    expect(sipFrequency(["2025-01-10", "2025-03-01", "2025-09-10"])).toBe("Irregular");
+  });
+
+  it("does not call a SIP active, running or current from past purchases", () => {
+    const sip = casHealth(reportsOf(MIXED), "2025-12-10").parts.find((p) => p.key === "sip")!;
+    expect(sip.reason).toContain(SIP_STATUS);
+    expect(sip.confidence).toBe("Medium");
+    const text = [sip.reason, ...sip.positives, ...sip.issues].join(" ").replace(SIP_STATUS, "");
+    expect(text).not.toMatch(/\b(active SIP|running SIP|SIP is active|ongoing)\b/i);
+  });
+});
+
+describe("statements of different shapes", () => {
+  const reports = reportsOf(MIXED);
+  const facts = casHealth(reports, "2025-12-10").facts;
+
+  it("counts a scheme held in two folios once, and leaves out a scheme sold in full", () => {
+    expect([facts.schemes, facts.holdings, facts.amcs]).toEqual([4, 5, 3]);
+    expect(facts.total).toBe(14000);
+    expect(facts.topSchemeShare).toBeCloseTo(8800 / 14000); // both folios of the ELSS scheme together
+    expect(fundQuality(reports).map((f) => f.id)).toHaveLength(new Set(fundQuality(reports).map((f) => f.id)).size);
+  });
+
+  it("reads Regular and Direct as facts, from the name or the folio's advisor entry", () => {
+    expect(fundQuality(reports).map((f) => [f.plan, f.option, f.planFrom])).toEqual([
+      ["Regular", "Growth", "distributor code printed on the folio"],
+      ["Regular", "Growth", "distributor code printed on the folio"],
+      ["Direct", "IDCW", "scheme name in the statement"],
+      ["Not stated", "Growth", "not printed in the statement"],
+      ["Direct", "Growth", "scheme name in the statement"],
+    ]);
+    expect([facts.regular, facts.direct, facts.planNotStated]).toEqual([2, 2, 1]);
+    expect(planHeld({ name: "ABC Fund - Reg - Growth", viaDistributor: null }).plan).toBe("Regular");
+    expect(planHeld({ name: "ABC Fund - Growth", viaDistributor: false }).plan).toBe("Direct");
+    expect(planHeld({ name: "ABC Fund - Direct Plan", viaDistributor: true }).plan).toBe("Direct"); // the name wins
+  });
+
+  it("sorts fund types by name and gives no cost where history is incomplete", () => {
+    expect(reports.map((r) => r.kind)).toEqual(["equity", "equity", "hybrid", "debt", "equity", "equity"]);
+    expect(facts.costComplete).toBe(false);
+    expect(facts.knownSchemes).toBe(4);
+    expect(reports[2]!.costHeld).toBeNull(); // 300 units held before the statement begins
+    expect(reports[2]!.sales[0]!.unknownUnits).toBe(100);
+    expect(casHealth(reports, "2025-12-10").attention.map((a) => a.topic)).toContain("Cost records");
+  });
+});
+
+describe("separate diversification measures", () => {
+  const reports = reportsOf(MIXED);
+  const facts = casHealth(reports, "2025-12-10").facts;
+  const measures = diversificationMeasures(facts, overlapMatrix(reports));
+
+  it("reports five measures on their own, and measures only what a statement holds", () => {
+    expect(measures.map((m) => [m.key, m.status])).toEqual([
+      ["scheme", "Measured"],
+      ["amc", "Measured"],
+      ["overlap", "Not assessed"],
+      ["sector", "Not assessed"],
+      ["marketCap", "Not assessed"],
+    ]);
+    expect(measures[2]!.value).toMatch(/Not calculated/);
+    expect(overlapMatrix(reports)).toHaveLength(3); // ELSS, balanced advantage, index; never a scheme with itself
+  });
+
+  it("gives no diversification points for a spread across fund houses", () => {
+    const part = casHealth(reports, "2025-12-10").parts.find((p) => p.key === "diversification")!;
+    expect([part.points, part.assessedMax]).toEqual([null, 0]);
+    expect(measures[1]!.note).toMatch(/does not show that the underlying stocks differ/);
+  });
+
+  it("states the thresholds and labels them as indicative", () => {
+    expect(measures[0]!.threshold).toMatch(/40%.*60%/);
+    expect(measures[1]!.threshold).toMatch(/50%.*75%/);
+    expect(measures[2]!.threshold).toMatch(/20%.*50%/);
+    expect(THRESHOLD_NOTE).toMatch(/indicative screening thresholds.*not universal industry standards/);
+    const conc = casHealth(reports, "2025-12-10").parts.find((p) => p.key === "concentration")!;
+    expect(conc.reason).toContain(THRESHOLD_NOTE);
   });
 });
 
@@ -181,17 +287,20 @@ describe("review request", () => {
   };
 
   it("sends the score and topic names only", () => {
-    const message = reviewMessage(50, ["SIP details", "SIP details", "Concentration"]);
+    const message = reviewMessage(50, ["SIP details", "SIP details", "Scheme concentration"], 10);
     expect(message).toBe(
-      "Portfolio checkup score: 50 / 100. Topics to discuss: SIP details, Concentration.",
+      "Portfolio checkup score: 50 / 100 (preliminary; 10 of 100 points assessed). Topics to discuss: SIP details, Scheme concentration.",
+    );
+    expect(reviewMessage(72, ["KYC status"], 60)).toBe(
+      "Portfolio checkup score: 72 / 100 (60 of 100 points assessed). Topics to discuss: KYC status.",
     );
     expect(reviewMessage(null, [])).toBe("Portfolio review requested. Topics to discuss: none.");
     expect(reviewSchema.safeParse({ ...base, message }).success).toBe(true);
   });
 
   it("refuses a message carrying amounts or scheme names, and needs a mobile and consent", () => {
-    expect(REVIEW_MESSAGE.test("Portfolio checkup score: 50 / 100. Topics to discuss: Rs 500000 in ABC Fund.")).toBe(false);
-    const message = reviewMessage(50, ["Concentration"]);
+    expect(REVIEW_MESSAGE.test("Portfolio checkup score: 50 / 100 (10 of 100 points assessed). Topics to discuss: Rs 500000 in ABC Fund.")).toBe(false);
+    const message = reviewMessage(50, ["Scheme concentration"], 10);
     expect(reviewSchema.safeParse({ ...base, message, mobile: "" }).success).toBe(false);
     expect(reviewSchema.safeParse({ ...base, message, consent: false }).success).toBe(false);
   });

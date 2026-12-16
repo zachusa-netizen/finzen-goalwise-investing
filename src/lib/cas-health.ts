@@ -1,7 +1,7 @@
 // The Finzen Portfolio Health Check: an educational observation built only from what a statement holds.
 // A part that the statement cannot support is marked "Not assessed"; nothing here is assumed or invented,
 // and nothing recommends buying, selling or switching a scheme.
-import { KIND_LABEL, SIP_NOTE, type AssetKind, type SchemeReport } from "./cas";
+import { KIND_LABEL, SIP_NOTE, type AssetKind, type CasScheme, type SchemeReport } from "./cas";
 
 /** Points for each part; change the weights here. They add up to 100. */
 export const HEALTH_WEIGHTS = {
@@ -36,15 +36,15 @@ export const HEALTH_BANDS = [
 ] as const;
 
 export const HEALTH_LIMITS = {
-  /** A SIP counts as running when an instalment went through within this many days of the statement date. */
+  /** A recurring purchase counts as recent when an instalment went through within this many days of the statement date. It does not show that a mandate is active. */
   activeSipDays: 45,
   lapsedSipDays: 120,
   /** Share of the value in the largest scheme: up to the first is full points, up to the second is part. */
   schemeShare: [0.4, 0.6],
   /** Share of the value with the largest fund house. */
   amcShare: [0.5, 0.75],
-  /** Part of "Diversification and overlap" a statement can support (fund house spread); the rest needs holdings. */
-  amcCoverage: 0.3,
+  /** How the points for "Concentration risk" are split between its two measures. */
+  concentrationSplit: { scheme: 0.6, amc: 0.4 },
   /** Below this share of assessed points the score is shown as preliminary, without a band. */
   bandCoverage: 50,
   smallSip: 1000,
@@ -76,7 +76,30 @@ const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? o
 
 export type Plan = "Regular" | "Direct" | "Not stated";
 export const planOf = (name: string): Plan =>
-  /\bdirect\b/i.test(name) ? "Direct" : /\bregular\b/i.test(name) ? "Regular" : "Not stated";
+  /\bdir(ect)?\b/i.test(name) ? "Direct" : /\breg(ular)?\b/i.test(name) ? "Regular" : "Not stated";
+/** The plan held, as a fact: from the scheme name, else from the folio's distributor entry. Never a suggestion. */
+export function planHeld(s: Pick<CasScheme, "name" | "viaDistributor">): { plan: Plan; from: string } {
+  const named = planOf(s.name);
+  if (named !== "Not stated") return { plan: named, from: "scheme name in the statement" };
+  if (s.viaDistributor === true) return { plan: "Regular", from: "distributor code printed on the folio" };
+  if (s.viaDistributor === false) return { plan: "Direct", from: "folio marked DIRECT in the statement" };
+  return { plan: "Not stated", from: "not printed in the statement" };
+}
+
+export const SIP_STATUS = "Current SIP status not verified.";
+export type SipFrequency = "Weekly" | "Fortnightly" | "Monthly" | "Quarterly" | "Irregular";
+/** The usual gap between paid instalments, as an inference from past dates; null with fewer than three. */
+export function sipFrequency(dates: readonly string[]): SipFrequency | null {
+  const d = [...new Set(dates)].sort();
+  if (d.length < 3) return null;
+  const gaps = d.slice(1).map((x, i) => days(d[i] ?? x, x)).sort((a, b) => a - b);
+  const mid = gaps[Math.floor(gaps.length / 2)] ?? 0;
+  if (mid >= 5 && mid <= 9) return "Weekly";
+  if (mid >= 12 && mid <= 17) return "Fortnightly";
+  if (mid >= 25 && mid <= 35) return "Monthly";
+  if (mid >= 85 && mid <= 97) return "Quarterly";
+  return "Irregular";
+}
 export const optionOf = (name: string): "Growth" | "IDCW" | "Not stated" =>
   /idcw|dividend|payout|re-?invest/i.test(name)
     ? "IDCW"
@@ -120,6 +143,19 @@ export function portfolioFacts(reports: readonly SchemeReport[], today?: string)
   const amcKnown = held.length > 0 && held.every((r) => r.scheme.amc);
   const amcTotals = new Map<string, number>();
   for (const r of held) amcTotals.set(r.scheme.amc, (amcTotals.get(r.scheme.amc) ?? 0) + r.scheme.value);
+  // The same scheme held in two folios is one scheme for concentration.
+  const schemeTotals = new Map<string, number>();
+  for (const r of held) {
+    const id = r.scheme.isin || r.scheme.name;
+    schemeTotals.set(id, (schemeTotals.get(id) ?? 0) + r.scheme.value);
+  }
+  const withSip = held.filter((r) => r.sipDates.length > 0);
+  const frequencies = new Map<string, number>();
+  for (const r of withSip) {
+    const fq = sipFrequency(r.sipDates) ?? "Too few instalments to infer";
+    frequencies.set(fq, (frequencies.get(fq) ?? 0) + 1);
+  }
+  const plans = held.map((r) => planHeld(r.scheme).plan);
   const kindShare = (k: AssetKind) =>
     total > 0 ? held.filter((r) => r.kind === k).reduce((s, r) => s + r.scheme.value, 0) / total : 0;
   const mix = (Object.keys(KIND_LABEL) as AssetKind[])
@@ -139,19 +175,30 @@ export function portfolioFacts(reports: readonly SchemeReport[], today?: string)
     if (c) sameCategory.set(c, (sameCategory.get(c) ?? 0) + 1);
   }
   return {
-    schemes: held.length,
+    /** Distinct schemes; `holdings` counts a scheme once for each folio it sits in. */
+    schemes: schemeTotals.size,
+    holdings: held.length,
     total,
     asOn,
     firstDate,
     ageDays: today && asOn ? Math.max(0, days(asOn, today)) : null,
     amcs: amcKnown ? amcTotals.size : null,
     topAmcShare: amcKnown && total > 0 ? Math.max(...amcTotals.values()) / total : null,
-    topSchemeShare: total > 0 ? Math.max(...held.map((r) => r.scheme.value)) / total : null,
+    topSchemeShare: total > 0 ? Math.max(...schemeTotals.values()) / total : null,
     mix,
     lastSip,
     sipAgeDays: lastSip && asOn ? days(lastSip, asOn) : null,
-    activeSips: activeSips.length,
+    /** Holdings with SIP-labelled purchases in the statement, and how many such purchases were paid. */
+    sipSchemes: withSip.length,
+    sipInstalments: withSip.reduce((s, r) => s + r.sipDates.length, 0),
+    /** Of those, holdings with an instalment shortly before the statement date. Not a mandate status. */
+    recentSips: activeSips.length,
     smallSips: activeSips.filter((a) => a > 0 && a <= HEALTH_LIMITS.smallSip).length,
+    /** Inferred from the gaps between past instalment dates. */
+    sipFrequencies: [...frequencies.entries()].map(([label, count]) => ({ label, count })),
+    /** Holdings with a SIP registration or cessation line printed in the statement. */
+    sipRegistered: held.filter((r) => r.sipRegistered).length,
+    sipCeased: held.filter((r) => r.sipCeased).length,
     missed: held.reduce((s, r) => s + r.missed, 0),
     repeatedSips: held.reduce((s, r) => s + r.duplicateSips, 0),
     kycOk: held.length > 0 && held.every((r) => r.scheme.kycOk),
@@ -159,12 +206,23 @@ export function portfolioFacts(reports: readonly SchemeReport[], today?: string)
     knownSchemes: known.length,
     cost: known.reduce((s, r) => s + (r.costHeld ?? 0), 0),
     gain: known.reduce((s, r) => s + (r.gain ?? 0), 0),
-    regular: held.filter((r) => planOf(r.scheme.name) === "Regular").length,
-    direct: held.filter((r) => planOf(r.scheme.name) === "Direct").length,
+    regular: plans.filter((p) => p === "Regular").length,
+    direct: plans.filter((p) => p === "Direct").length,
+    planNotStated: plans.filter((p) => p === "Not stated").length,
     /** Category wordings carried by two or more schemes. A name is not a measure of overlap. */
     sameCategory: [...sameCategory.entries()].filter(([, n]) => n > 1).map(([c]) => c),
   };
 }
+
+/** Shown wherever a threshold is used. */
+export const THRESHOLD_NOTE =
+  "These are indicative screening thresholds chosen by Finzen for this check, not universal industry standards.";
+const p100 = (share: number) => `${Math.round(share * 100)}%`;
+export const THRESHOLDS = {
+  scheme: `Scheme concentration: largest scheme up to ${p100(HEALTH_LIMITS.schemeShare[0])} of the value earns full points, up to ${p100(HEALTH_LIMITS.schemeShare[1])} part, above that it is flagged.`,
+  amc: `Fund-house concentration: largest fund house up to ${p100(HEALTH_LIMITS.amcShare[0])} of the value earns full points, up to ${p100(HEALTH_LIMITS.amcShare[1])} part, above that it is flagged.`,
+  overlap: `Stock overlap between two schemes: below ${HEALTH_LIMITS.overlap[0]}% low, ${HEALTH_LIMITS.overlap[0]}% to under ${HEALTH_LIMITS.overlap[1]}% moderate, ${HEALTH_LIMITS.overlap[1]}% or more high. Worked out only from disclosed stock holdings of both schemes.`,
+} as const;
 
 type Draft = {
   /** Share of the part's weight that the statement can support, 0 to 1. */
@@ -205,26 +263,13 @@ const ASSESS: Record<HealthKey, (f: PortfolioFacts) => Draft> = {
           `Two or more schemes carry the same category wording (${f.sameCategory.join(", ")}). Whether they hold the same stocks cannot be told from a statement.`,
         ]
       : [];
-    if (f.schemes < 2 || f.topAmcShare === null || f.amcs === null)
-      return notAssessed(
-        f.schemes < 2
-          ? "With one scheme in the statement there is nothing to compare. How diversified that scheme is inside depends on its own holdings."
-          : "The fund house of each scheme could not be read from this statement.",
-        missing,
-        similar,
-      );
-    const spread = `Your money is with ${plural(f.amcs, "fund house")}; the largest holds ${pct(f.topAmcShare)} of the value.`;
-    const wide = f.topAmcShare <= HEALTH_LIMITS.amcShare[0];
-    return {
-      coverage: HEALTH_LIMITS.amcCoverage,
-      fraction: step(f.topAmcShare, HEALTH_LIMITS.amcShare, 0.3),
-      confidence: "Low",
-      reason:
-        "Only the spread across fund houses can be read from a statement. Overlap between schemes needs their stock holdings, so that share of the points is not assessed.",
-      positives: wide ? [spread] : [],
-      issues: [...(wide ? [] : [spread]), ...similar],
-      missing,
-    };
+    return notAssessed(
+      f.schemes < 2
+        ? "With one scheme in the statement there is nothing to compare. How diversified that scheme is inside depends on its own holdings."
+        : "Diversification is about what the schemes hold underneath: stocks, sectors and company sizes. A statement does not carry those holdings, so this part is not scored. The number of fund houses is shown under Concentration risk and says nothing about the underlying holdings.",
+      [...missing, "Sector and market-cap allocation of each scheme"],
+      similar,
+    );
   },
   allocation: (f) =>
     notAssessed(
@@ -252,23 +297,24 @@ const ASSESS: Record<HealthKey, (f: PortfolioFacts) => Draft> = {
     const recent = f.sipAgeDays <= HEALTH_LIMITS.activeSipDays;
     const recency = recent ? 3 : f.sipAgeDays <= HEALTH_LIMITS.lapsedSipDays ? 2 : 1;
     const onTime = f.missed === 0 ? 2 : f.missed <= 2 ? 1 : 0;
-    const last = `The latest SIP instalment is ${plural(f.sipAgeDays, "day")} before the statement date.`;
+    const last = `The latest recurring purchase in the statement is ${plural(f.sipAgeDays, "day")} before the statement date.`;
     const unpaid = `${plural(f.missed, "instalment")} ${f.missed === 1 ? "was" : "were"} not paid in the last 12 months.`;
     return {
       coverage: 1,
       fraction: (recency + onTime) / 5,
-      confidence: "High",
-      reason: "Read from the SIP instalments listed in the statement.",
+      confidence: "Medium",
+      reason: `Scored on past recurring purchases only: how recent the latest one is (within ${HEALTH_LIMITS.activeSipDays} days, within ${HEALTH_LIMITS.lapsedSipDays} days, or older) and unpaid instalments in the last 12 months. ${SIP_STATUS} A statement lists past purchases; it does not show whether a mandate is active today.`,
       positives: [
         ...(recent ? [last] : []),
         ...(f.missed === 0 ? ["No unpaid instalments in the last 12 months."] : []),
       ],
       issues: [...(recent ? [] : [last]), ...(f.missed > 0 ? [unpaid] : [])],
+      missing: ["Confirmation of each SIP mandate's present status from the fund house or your bank"],
     };
   },
   cost: (f) =>
     notAssessed(
-      `Expense ratios are not printed in a statement. As a fact, ${plural(f.regular, "scheme")} ${f.regular === 1 ? "is" : "are"} held in the Regular plan and ${f.direct} in the Direct plan.`,
+      `Expense ratios are not printed in a statement. As a fact read from the statement, ${plural(f.regular, "holding")} ${f.regular === 1 ? "is" : "are"} in the Regular plan and ${f.direct} in the Direct plan${f.planNotStated ? `; the plan of ${f.planNotStated} is not printed` : ""}.`,
       ["The expense ratio of the plan you hold in each scheme"],
     ),
   concentration: (f) => {
@@ -277,16 +323,29 @@ const ASSESS: Record<HealthKey, (f: PortfolioFacts) => Draft> = {
         "With one scheme in the statement, concentration depends on what that scheme itself holds.",
         ["Stock and sector holdings of the scheme"],
       );
-    const text = `Your largest scheme holds ${pct(f.topSchemeShare)} of the value.`;
+    const split = HEALTH_LIMITS.concentrationSplit;
+    const text = `Scheme concentration: your largest scheme holds ${pct(f.topSchemeShare)} of the value.`;
     const even = f.topSchemeShare <= HEALTH_LIMITS.schemeShare[0];
+    const amc = f.topAmcShare !== null && f.amcs !== null;
+    const house = amc
+      ? `Fund-house concentration: your money is with ${plural(f.amcs ?? 0, "fund house")}; the largest holds ${pct(f.topAmcShare ?? 0)} of the value.`
+      : "";
+    const wide = amc && (f.topAmcShare ?? 1) <= HEALTH_LIMITS.amcShare[0];
+    const coverage = split.scheme + (amc ? split.amc : 0);
+    const earned =
+      split.scheme * step(f.topSchemeShare, HEALTH_LIMITS.schemeShare, 0.2) +
+      (amc ? split.amc * step(f.topAmcShare ?? 1, HEALTH_LIMITS.amcShare, 0.3) : 0);
     return {
-      coverage: 1,
-      fraction: step(f.topSchemeShare, HEALTH_LIMITS.schemeShare, 0.2),
+      coverage,
+      fraction: earned / coverage,
       confidence: "High",
-      reason: "Read from the value of each scheme in the statement.",
-      positives: even ? [text] : [],
-      issues: even ? [] : [text],
-      missing: ["Stock and sector concentration inside each scheme"],
+      reason: `Two separate measures read from the value of each holding in the statement. ${THRESHOLDS.scheme} ${THRESHOLDS.amc} ${THRESHOLD_NOTE} Neither measure shows how diversified the underlying holdings are.`,
+      positives: [...(even ? [text] : []), ...(wide ? [house] : [])],
+      issues: [...(even ? [] : [text]), ...(amc && !wide ? [house] : [])],
+      missing: [
+        "Stock and sector concentration inside each scheme",
+        ...(amc ? [] : ["The fund house of each scheme, which could not be read from this statement"]),
+      ],
     };
   },
 };
@@ -354,9 +413,9 @@ export function casHealth(reports: readonly SchemeReport[], today?: string): Hea
     add("KYC status", "KYC does not show as OK on every folio. This can hold up future transactions.");
   for (const text of part("sip")?.issues ?? []) add("SIP details", text);
   if (facts.repeatedSips > 0) add("SIP details", SIP_NOTE);
-  add("Concentration", part("concentration")?.issues[0]);
-  for (const text of part("diversification")?.issues ?? [])
-    add(/category wording/.test(text) ? "Similar schemes" : "Fund house spread", text);
+  for (const text of part("concentration")?.issues ?? [])
+    add(/^Fund-house/.test(text) ? "Fund house concentration" : "Scheme concentration", text);
+  for (const text of part("diversification")?.issues ?? []) add("Similar schemes", text);
   if (facts.ageDays !== null && facts.ageDays > HEALTH_LIMITS.staleDays)
     add("Statement date", `This statement was valued ${facts.ageDays} days ago. A newer one gives a current picture.`);
   if (facts.schemes > 0 && !facts.costComplete)
@@ -417,6 +476,8 @@ export type FundAssessment = {
   amc: string;
   category: string | null;
   plan: Plan;
+  /** Where the plan was read from. */
+  planFrom: string;
   option: ReturnType<typeof optionOf>;
   share: number;
   /** First purchase in the statement; null when units were held before it begins. */
@@ -440,7 +501,8 @@ export function fundQuality(reports: readonly SchemeReport[]): FundAssessment[] 
     name: r.scheme.name,
     amc: r.scheme.amc,
     category: categoryOf(r.scheme.name),
-    plan: planOf(r.scheme.name),
+    plan: planHeld(r.scheme).plan,
+    planFrom: planHeld(r.scheme).from,
     option: optionOf(r.scheme.name),
     share: total > 0 ? r.scheme.value / total : 0,
     heldSince: r.scheme.openingUnits > 0 ? null : (r.scheme.txns.find((t) => t.units > 0)?.date ?? null),
@@ -487,7 +549,15 @@ export function overlapMatrix(
   reports: readonly SchemeReport[],
   disclosures: ReadonlyMap<string, FundDisclosure> = new Map(),
 ): OverlapPair[] {
-  const held = reports.filter((r) => r.scheme.value > 0 && (r.kind === "equity" || r.kind === "hybrid"));
+  const seen = new Set<string>();
+  // One entry for each scheme: the same scheme in two folios is not compared with itself.
+  const held = reports.filter((r) => {
+    if (r.scheme.value <= 0 || (r.kind !== "equity" && r.kind !== "hybrid")) return false;
+    const id = r.scheme.isin || r.scheme.name;
+    if (seen.has(id)) return false;
+    seen.add(id);
+    return true;
+  });
   const pairs: OverlapPair[] = [];
   held.forEach((x, i) => {
     for (const y of held.slice(i + 1)) {
@@ -517,9 +587,84 @@ export function overlapMatrix(
   return pairs;
 }
 
-/** The line sent with a review request: the score and topic names only, never statement data. */
-export const REVIEW_MESSAGE = /^Portfolio (checkup score: \d{1,3} \/ 100|review requested)\. Topics to discuss: [A-Za-z ,]{1,300}\.$/;
-export function reviewMessage(score: number | null, topics: readonly string[]): string {
-  const head = score === null ? "Portfolio review requested" : `Portfolio checkup score: ${score} / 100`;
+export type DiversificationMeasure = {
+  key: "scheme" | "amc" | "overlap" | "sector" | "marketCap";
+  name: string;
+  status: "Measured" | "Not assessed";
+  value: string;
+  /** The screening threshold used, when there is one. */
+  threshold: string | null;
+  note: string;
+};
+
+/**
+ * Five separate measures. Each stands alone: the fund-house figure is never used as a stand-in for
+ * what the schemes hold, and stock overlap is given only when holdings of every pair were disclosed.
+ */
+export function diversificationMeasures(f: PortfolioFacts, pairs: readonly OverlapPair[]): DiversificationMeasure[] {
+  const done = pairs.filter((x): x is Extract<OverlapPair, { status: "done" }> => x.status === "done");
+  const complete = pairs.length > 0 && done.length === pairs.length;
+  const needs = "Needs each scheme's published portfolio disclosure, which a statement does not carry.";
+  return [
+    {
+      key: "scheme",
+      name: "Scheme concentration",
+      status: f.topSchemeShare !== null && f.schemes > 1 ? "Measured" : "Not assessed",
+      value:
+        f.topSchemeShare !== null && f.schemes > 1
+          ? `Largest scheme: ${pct(f.topSchemeShare)} of the value`
+          : "One scheme in the statement; nothing to compare",
+      threshold: THRESHOLDS.scheme,
+      note: "Source: value of each holding in your statement.",
+    },
+    {
+      key: "amc",
+      name: "Fund-house concentration",
+      status: f.topAmcShare !== null ? "Measured" : "Not assessed",
+      value:
+        f.topAmcShare !== null && f.amcs !== null
+          ? `${plural(f.amcs, "fund house")}; the largest holds ${pct(f.topAmcShare)} of the value`
+          : "Fund houses could not be read from this statement",
+      threshold: THRESHOLDS.amc,
+      note: "Source: your statement. Holding schemes from several fund houses does not show that the underlying stocks differ.",
+    },
+    {
+      key: "overlap",
+      name: "Stock overlap between schemes",
+      status: complete ? "Measured" : "Not assessed",
+      value: complete
+        ? `Highest overlap between two schemes: ${Math.max(...done.map((x) => x.percent)).toFixed(1)}%`
+        : pairs.length === 0
+          ? "Fewer than two equity or hybrid schemes to compare"
+          : "Not calculated: stock holdings of the schemes are not available",
+      threshold: THRESHOLDS.overlap,
+      note: complete ? `Holdings as on ${done.map((x) => x.asOn).sort()[0] ?? ""}.` : needs,
+    },
+    {
+      key: "sector",
+      name: "Sector allocation",
+      status: "Not assessed",
+      value: "Not available",
+      threshold: null,
+      note: needs,
+    },
+    {
+      key: "marketCap",
+      name: "Market-cap allocation",
+      status: "Not assessed",
+      value: "Not available",
+      threshold: null,
+      note: `${needs} A category word in a scheme name is not a measure of its large, mid and small-cap holdings.`,
+    },
+  ];
+}
+
+/** The line sent with a review request: the score, how much of it was assessed, and topic names only; never statement data. */
+export const REVIEW_MESSAGE = /^Portfolio (checkup score: \d{1,3} \/ 100 \((preliminary; )?\d{1,3} of 100 points assessed\)|review requested)\. Topics to discuss: [A-Za-z ,]{1,300}\.$/;
+export function reviewMessage(score: number | null, topics: readonly string[], coverage = 0): string {
+  const head =
+    score === null
+      ? "Portfolio review requested"
+      : `Portfolio checkup score: ${score} / 100 (${coverage < HEALTH_LIMITS.bandCoverage ? "preliminary; " : ""}${coverage} of 100 points assessed)`;
   return `${head}. Topics to discuss: ${[...new Set(topics)].join(", ") || "none"}.`;
 }

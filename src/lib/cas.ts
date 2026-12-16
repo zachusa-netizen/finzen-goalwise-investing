@@ -18,6 +18,8 @@ export type CasScheme = {
   name: string;
   isin: string;
   kycOk: boolean;
+  /** From the folio's "Advisor" entry: true for a distributor code (Regular plan), false for DIRECT, null when not printed. The code and name are not kept. */
+  viaDistributor: boolean | null;
   openingUnits: number;
   txns: CasTxn[];
   closingUnits: number;
@@ -97,12 +99,14 @@ export function parseCas(lines: readonly string[]): CasScheme[] {
     if (isin) {
       const text = [...(pending ?? []), line].join(" ");
       const name = (text.split(/\(Advisor|\(Non-Demat|-?\s*ISIN\s*:/i)[0] ?? "").trim();
+      const advisor = /\(Advisor\s*:\s*([A-Za-z]+)/i.exec(text)?.[1]?.toUpperCase();
       cur = {
         amc,
         folio,
         name: name.replace(/\s+/g, " "),
         isin: isin[1] ?? "",
         kycOk: false,
+        viaDistributor: advisor === "ARN" ? true : advisor === "DIRECT" ? false : null,
         openingUnits: 0,
         txns: [],
         closingUnits: 0,
@@ -210,6 +214,8 @@ export function fyOf(date: string): string {
 const SALE = /redemp|redeem|switch.?out|withdraw|transfer.?out|\bswp\b|\bstp\b.*out|shift out/i;
 const MISSED = /not received|reject|revers|dishon|bounce|insufficient/i;
 const SIP = /sip|systematic/i;
+const SIP_START = /regist/i;
+const SIP_END = /cancel|ceas|terminat|discontinu|stopp|expir|matur/i;
 const INSTALMENT = /instal\w*\s*(?:no\.?\s*)?(\d+)\s*\/\s*(\d+)/i;
 
 const statementDate = (s: CasScheme) => s.asOn || s.txns[s.txns.length - 1]?.date || "";
@@ -282,6 +288,12 @@ export type SchemeReport = {
   /** Instalment labels paid more than once in the last 12 months. */
   duplicateSips: number;
   lastSip: string | null;
+  /** Dates of the SIP-labelled purchases that were paid, oldest first. A record of the past, not of a running mandate. */
+  sipDates: string[];
+  /** Date of the latest SIP registration line printed in the statement, if any. */
+  sipRegistered: string | null;
+  /** Date of the latest SIP cancellation or cessation line printed in the statement, if any. */
+  sipCeased: string | null;
   lockedUnits: number;
   elssByFy: Record<string, number>;
 };
@@ -296,6 +308,14 @@ export function analyseScheme(s: CasScheme, kind: AssetKind = guessKind(s.name))
   let invested = 0;
   let missed = 0;
   let lastSip: string | null = null;
+  const sipDates: string[] = [];
+  let sipRegistered: string | null = null;
+  let sipCeased: string | null = null;
+  for (const t of s.txns) {
+    if (t.units !== 0 || !SIP.test(t.desc)) continue;
+    if (SIP_END.test(t.desc)) sipCeased = t.date;
+    else if (SIP_START.test(t.desc)) sipRegistered = t.date;
+  }
   const asOn = statementDate(s);
   const yearAgo = asOn ? addMonths(asOn, -12) : "";
 
@@ -309,7 +329,10 @@ export function analyseScheme(s: CasScheme, kind: AssetKind = guessKind(s.name))
       lots.push({ date: t.date, units: t.units, price: t.amount > 0 ? t.amount / t.units : t.price });
       invested += t.amount;
       flows.push({ date: t.date, amount: -t.amount });
-      if (SIP.test(t.desc)) lastSip = t.date;
+      if (SIP.test(t.desc)) {
+        lastSip = t.date;
+        sipDates.push(t.date);
+      }
       if (elss) elssByFy[fyOf(t.date)] = (elssByFy[fyOf(t.date)] ?? 0) + t.amount;
       continue;
     }
@@ -390,6 +413,9 @@ export function analyseScheme(s: CasScheme, kind: AssetKind = guessKind(s.name))
     missed,
     duplicateSips: duplicateSipCount(s),
     lastSip,
+    sipDates,
+    sipRegistered,
+    sipCeased,
     lockedUnits,
     elssByFy,
   };
