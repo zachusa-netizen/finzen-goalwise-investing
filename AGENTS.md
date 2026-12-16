@@ -42,3 +42,4 @@ use the editor.
 - Account statements (CAS) are parsed in the browser only: `src/lib/cas-pdf.ts` (pdf.js, dynamic import) feeds text lines to the pure `src/lib/cas.ts`; never send the file, its text or PAN to a server or table. Why: owner decision "read, not kept".
 - Invest requests and FD / Pre-IPO enquiries go to the `leads` table with kind `invest` via `submitInvest`; no order or payment code. Why: orders happen on the official platform.
 - `booked_slots` is callable by the server only (admin client in `loadBookedSlots`); `has_role` answers only for the signed-in caller; a new `site_settings` key must be added to the public-read policies to reach visitors. Why: security scan fixes.
+- The checkup score's lead message carries only the score and `casOpportunities` topic titles (mapped from `ScorePart.key`); never amounts, scheme names or other statement data. Why: CAS is read, not kept.

@@ -6,6 +6,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import {
   analyseScheme,
+  casOpportunities,
   casScore,
   gainsByFy,
   guessKind,
@@ -54,7 +55,7 @@ function Table({ head, children }: { head: string[]; children: ReactNode }) {
 }
 
 /**
- * Reads a mutual fund statement on the visitor's device and shows a health score and, when `full`,
+ * Reads a mutual fund statement on the visitor's device and shows a checkup score and, when `full`,
  * holdings, capital-gains and tax reports. Nothing from the statement is uploaded or saved.
  */
 export function CasReports({
@@ -62,7 +63,8 @@ export function CasReports({
   after,
 }: {
   full: boolean;
-  after?: (score: number) => ReactNode;
+  /** Receives the score and the names of the topics to discuss; never any statement data. */
+  after?: (score: number, topics: string[]) => ReactNode;
 }) {
   const [schemes, setSchemes] = useState<CasScheme[] | null>(null);
   const [kinds, setKinds] = useState<Record<string, AssetKind>>({});
@@ -102,6 +104,7 @@ export function CasReports({
     [schemes, kinds],
   );
   const score = useMemo(() => casScore(reports), [reports]);
+  const topics = useMemo(() => casOpportunities(score.parts), [score]);
   const fy = useMemo(() => gainsByFy(reports), [reports]);
 
   const total = reports.reduce((s, r) => s + r.scheme.value, 0);
@@ -225,7 +228,7 @@ export function CasReports({
           <div className="grid gap-6 lg:grid-cols-3">
             <Card className="bg-ink text-lime">
               <p className="text-sm font-semibold uppercase tracking-wider">
-                Portfolio health score
+                Portfolio checkup score
               </p>
               <p className="mt-3 font-display text-6xl font-bold tabular-nums">
                 {score.score}
@@ -233,15 +236,16 @@ export function CasReports({
               </p>
               <p className="mt-2 text-lg font-semibold">{verdict}</p>
               <p className="mt-3 text-xs text-lime/80">
-                Indicative only. The score looks at the shape and upkeep of your holdings, not at
-                the quality or future returns of any scheme, and is not investment advice.
+                An observation for discussion, not a rating or investment advice. It looks at the
+                shape and upkeep of your holdings, not at the quality or future returns of any
+                scheme.
               </p>
             </Card>
             <Card className="lg:col-span-2">
               <h2 className="text-lg font-bold">What makes up the score</h2>
               <ul className="mt-4 space-y-3">
                 {score.parts.map((p) => (
-                  <li key={p.label}>
+                  <li key={p.key}>
                     <div className="flex justify-between gap-3 text-sm font-medium">
                       <span>{p.label}</span>
                       <span className="tabular-nums">
@@ -260,6 +264,28 @@ export function CasReports({
               </ul>
             </Card>
           </div>
+
+          <Card>
+            <h2 className="text-lg font-bold">Worth talking through</h2>
+            {topics.length === 0 ? (
+              <p className="mt-2 text-sm text-muted-foreground">
+                Nothing in this statement stands out as a topic to discuss.
+              </p>
+            ) : (
+              <ul className="mt-4 grid gap-4 sm:grid-cols-2">
+                {topics.map((o) => (
+                  <li key={o.tag} className="border-l-4 border-lime pl-3">
+                    <p className="font-semibold">{o.title}</p>
+                    <p className="mt-1 text-sm text-muted-foreground">{o.tip}</p>
+                  </li>
+                ))}
+              </ul>
+            )}
+            <p className="mt-4 text-xs text-muted-foreground">
+              These are observations from the statement, to talk through with your distributor.
+              They are not investment advice.
+            </p>
+          </Card>
 
           <div className="grid gap-4 sm:grid-cols-3">
             <Card>
@@ -313,7 +339,10 @@ export function CasReports({
             </p>
           </Card>
 
-          {after?.(score.score)}
+          {after?.(
+            score.score,
+            topics.map((o) => o.title),
+          )}
 
           {full && (
             <>

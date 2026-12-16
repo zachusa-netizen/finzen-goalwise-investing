@@ -1,5 +1,5 @@
 // Reads a mutual fund Consolidated Account Statement (CAS) that has already been turned into text lines,
-// and works out holdings, gains and a portfolio health score. Nothing here stores or returns PAN, name or contact details.
+// and works out holdings, gains and a portfolio checkup score. Nothing here stores or returns PAN, name or contact details.
 import { xirr, type CashFlow } from "./finance";
 import { TAX } from "./tax-config";
 
@@ -210,6 +210,47 @@ export function fyOf(date: string): string {
 const SALE = /redemp|redeem|switch.?out|withdraw|transfer.?out|\bswp\b|\bstp\b.*out|shift out/i;
 const MISSED = /not received|reject|revers|dishon|bounce|insufficient/i;
 const SIP = /sip|systematic/i;
+const INSTALMENT = /instal\w*\s*(?:no\.?\s*)?(\d+)\s*\/\s*(\d+)/i;
+
+const statementDate = (s: CasScheme) => s.asOn || s.txns[s.txns.length - 1]?.date || "";
+
+/** An unpaid instalment shows as a purchase and an equal reversal on the same day: neither is a real purchase. */
+function reversedPairs(s: CasScheme): Set<CasTxn> {
+  const cancelled = new Set<CasTxn>();
+  for (const t of s.txns) {
+    if (t.units >= 0 || SALE.test(t.desc)) continue;
+    const twin = s.txns.find(
+      (p) =>
+        p.units > 0 &&
+        !cancelled.has(p) &&
+        p.date === t.date &&
+        Math.abs(p.units + t.units) < 1e-6,
+    );
+    if (!twin) continue;
+    cancelled.add(twin);
+    cancelled.add(t);
+  }
+  return cancelled;
+}
+
+/**
+ * How many instalment labels ("7/120") were paid more than once in one scheme in the 12 months before
+ * the statement date, which points to two SIPs running side by side. Reversed instalments are left out.
+ */
+export function duplicateSipCount(s: CasScheme): number {
+  const asOn = statementDate(s);
+  const yearAgo = asOn ? addMonths(asOn, -12) : "";
+  const cancelled = reversedPairs(s);
+  const seen = new Map<string, number>();
+  for (const t of s.txns) {
+    if (t.units <= 0 || cancelled.has(t) || t.date < yearAgo) continue;
+    const m = INSTALMENT.exec(t.desc);
+    if (!m) continue;
+    const label = `${Number(m[1])}/${Number(m[2])}`;
+    seen.set(label, (seen.get(label) ?? 0) + 1);
+  }
+  return [...seen.values()].filter((n) => n > 1).length;
+}
 
 type Lot = { date: string | null; units: number; price: number | null };
 
@@ -238,6 +279,8 @@ export type SchemeReport = {
   heldLt: { units: number; gain: number };
   heldUnknownUnits: number;
   missed: number;
+  /** Instalment labels paid more than once in the last 12 months. */
+  duplicateSips: number;
   lastSip: string | null;
   lockedUnits: number;
   elssByFy: Record<string, number>;
@@ -253,25 +296,12 @@ export function analyseScheme(s: CasScheme, kind: AssetKind = guessKind(s.name))
   let invested = 0;
   let missed = 0;
   let lastSip: string | null = null;
-  const asOn = s.asOn || s.txns[s.txns.length - 1]?.date || "";
+  const asOn = statementDate(s);
   const yearAgo = asOn ? addMonths(asOn, -12) : "";
 
-  // An unpaid instalment shows as a purchase and an equal reversal on the same day: neither is a real purchase.
-  const cancelled = new Set<CasTxn>();
-  for (const t of s.txns) {
-    if (t.units >= 0 || SALE.test(t.desc)) continue;
-    const twin = s.txns.find(
-      (p) =>
-        p.units > 0 &&
-        !cancelled.has(p) &&
-        p.date === t.date &&
-        Math.abs(p.units + t.units) < 1e-6,
-    );
-    if (!twin) continue;
-    cancelled.add(twin);
-    cancelled.add(t);
-    if (MISSED.test(t.desc) && t.date >= yearAgo) missed++;
-  }
+  const cancelled = reversedPairs(s);
+  for (const t of cancelled)
+    if (t.units < 0 && MISSED.test(t.desc) && t.date >= yearAgo) missed++;
 
   for (const t of s.txns) {
     if (t.units === 0 || cancelled.has(t)) continue;
@@ -358,6 +388,7 @@ export function analyseScheme(s: CasScheme, kind: AssetKind = guessKind(s.name))
     heldLt,
     heldUnknownUnits,
     missed,
+    duplicateSips: duplicateSipCount(s),
     lastSip,
     lockedUnits,
     elssByFy,
@@ -412,31 +443,54 @@ export function gainsByFy(reports: readonly SchemeReport[]): FyGains[] {
   return rows;
 }
 
-export type ScorePart = { label: string; points: number; max: number; tip: string };
+export type PartKey =
+  | "count"
+  | "spread"
+  | "mix"
+  | "buffer"
+  | "core"
+  | "regular"
+  | "on_time"
+  | "overlap"
+  | "kyc";
+export type ScorePart = { key: PartKey; label: string; points: number; max: number; tip: string };
 
 const daysBetween = (a: string, b: string) => (Date.parse(b) - Date.parse(a)) / 86400000;
+const METALS = /gold|silver|commodit/i;
+const CORE_EQUITY = /large|flexi|multi.?cap|index|nifty|sensex|bluechip|focused/i;
+const pct = (share: number) => `${Math.round(share * 100)}%`;
 
 /**
- * A 0-100 health score about the shape and upkeep of a portfolio (spread, regular investing, paperwork).
- * It says nothing about the quality or future returns of any scheme.
+ * A 0-100 checkup score about the shape and upkeep of a portfolio (spread, regular investing, paperwork).
+ * It is an observation for discussion and says nothing about the quality or future returns of any scheme.
  */
 export function casScore(reports: readonly SchemeReport[]): { score: number; parts: ScorePart[] } {
   const held = reports.filter((r) => r.scheme.value > 0);
   const total = held.reduce((s, r) => s + r.scheme.value, 0);
+  const share = (pick: (r: SchemeReport) => boolean) =>
+    total > 0 ? held.filter(pick).reduce((s, r) => s + r.scheme.value, 0) / total : 0;
   const asOn = held.map((r) => r.scheme.asOn).sort().pop() ?? "";
   const n = held.length;
+  const none = n === 0;
   const top = total > 0 ? Math.max(...held.map((r) => r.scheme.value)) / total : 1;
   const kinds = new Set(held.map((r) => r.kind));
+  const metals = share((r) => METALS.test(r.scheme.name));
+  const debt = share((r) => r.kind === "debt");
+  const hybrid = share((r) => r.kind === "hybrid");
+  const equity = held.filter((r) => r.kind === "equity");
+  const core = equity.some((r) => CORE_EQUITY.test(r.scheme.name));
   const lastSip = held.map((r) => r.lastSip).filter((d): d is string => !!d).sort().pop();
   const sipAge = lastSip && asOn ? daysBetween(lastSip, asOn) : Infinity;
   const missed = held.reduce((s, r) => s + r.missed, 0);
+  const repeats = held.reduce((s, r) => s + r.duplicateSips, 0);
   const kycOk = n > 0 && held.every((r) => r.scheme.kycOk);
 
   const parts: ScorePart[] = [
     {
+      key: "count",
       label: "Number of schemes",
-      max: 20,
-      points: n >= 3 && n <= 8 ? 20 : n === 2 || (n >= 9 && n <= 12) ? 12 : n === 0 ? 0 : 6,
+      max: 10,
+      points: none ? 0 : n >= 3 && n <= 8 ? 10 : n === 2 || (n >= 9 && n <= 12) ? 6 : 3,
       tip:
         n > 8
           ? `You hold ${n} schemes. Many schemes can overlap and are harder to track.`
@@ -445,46 +499,112 @@ export function casScore(reports: readonly SchemeReport[]): { score: number; par
             : `You hold ${n} schemes, a number that is easy to track.`,
     },
     {
+      key: "spread",
       label: "Spread of money",
-      max: 20,
-      points: n === 0 ? 0 : top <= 0.4 ? 20 : top <= 0.6 ? 12 : 6,
-      tip: `Your largest scheme holds ${Math.round(top * 100)}% of the total.`,
+      max: 15,
+      points: none ? 0 : top <= 0.4 ? 15 : top <= 0.6 ? 9 : 4,
+      tip: `Your largest scheme holds ${pct(top)} of the total.`,
     },
     {
+      key: "mix",
       label: "Mix of asset types",
       max: 15,
-      points: n === 0 ? 0 : kinds.size > 1 ? 15 : 7,
+      points: none ? 0 : kinds.size <= 1 ? 5 : metals > 0.25 ? 6 : metals > 0.15 ? 10 : 15,
       tip:
-        kinds.size > 1
-          ? "Your money is spread over more than one asset type."
-          : "All your money is in one asset type. The right mix depends on your goals and risk profile.",
+        kinds.size <= 1
+          ? "All your money is in one asset type. The mix that suits you depends on your goals and risk profile."
+          : metals > 0.15
+            ? `Gold, silver and commodity schemes hold ${pct(metals)} of the total.`
+            : "Your money is spread over more than one asset type.",
     },
     {
+      key: "buffer",
+      label: "Safety buffer",
+      max: 10,
+      points: none ? 0 : debt >= 0.05 ? 10 : hybrid >= 0.05 ? 5 : 0,
+      tip:
+        debt >= 0.05
+          ? `Debt schemes hold ${pct(debt)} of the total.`
+          : hybrid >= 0.05
+            ? `Debt schemes hold under 5% of the total; hybrid schemes hold ${pct(hybrid)}.`
+            : "Debt and hybrid schemes each hold under 5% of the total. Money needed at short notice may be kept elsewhere, outside this statement.",
+    },
+    {
+      key: "core",
+      label: "Core equity holding",
+      max: 10,
+      points: core ? 10 : equity.length > 0 ? 4 : 0,
+      tip: core
+        ? "A broad equity scheme (large cap, flexi cap, multi cap, index or focused) is among your holdings."
+        : equity.length > 0
+          ? "Your equity schemes are in narrower categories; none is a large cap, flexi cap, multi cap, index or focused scheme."
+          : "No equity scheme appears among your holdings.",
+    },
+    {
+      key: "regular",
       label: "Regular investing",
-      max: 20,
-      points: sipAge <= 45 ? 20 : sipAge <= 120 ? 10 : n === 0 ? 0 : 5,
+      max: 15,
+      points: none ? 0 : sipAge <= 45 ? 15 : sipAge <= 120 ? 8 : 4,
       tip:
         sipAge <= 45
           ? "A SIP instalment went through in the last few weeks."
           : "No recent SIP instalment appears in this statement.",
     },
     {
+      key: "on_time",
       label: "Instalments paid on time",
-      max: 10,
-      points: n === 0 ? 0 : missed === 0 ? 10 : missed <= 2 ? 5 : 0,
+      max: 5,
+      points: none ? 0 : missed === 0 ? 5 : missed <= 2 ? 3 : 0,
       tip:
         missed === 0
           ? "No unpaid instalments in the last 12 months."
           : `${missed} instalment${missed === 1 ? " was" : "s were"} not paid in the last 12 months. Keeping enough balance on the SIP date avoids this.`,
     },
     {
+      key: "overlap",
+      label: "No overlapping SIPs",
+      max: 10,
+      points: none ? 0 : repeats === 0 ? 10 : repeats <= 2 ? 5 : 0,
+      tip:
+        repeats === 0
+          ? "No instalment number repeats within a scheme in the last 12 months."
+          : `${repeats} instalment number${repeats === 1 ? " appears" : "s appear"} more than once in the same scheme in the last 12 months, which can mean two SIPs running side by side.`,
+    },
+    {
+      key: "kyc",
       label: "KYC status",
-      max: 15,
-      points: n === 0 ? 0 : kycOk ? 15 : 5,
+      max: 10,
+      points: none ? 0 : kycOk ? 10 : 3,
       tip: kycOk
         ? "KYC shows as OK on every folio."
         : "KYC does not show as OK on every folio. This can block future transactions.",
     },
   ];
   return { score: parts.reduce((s, p) => s + p.points, 0), parts };
+}
+
+export type OpportunityTag = "rebalance" | "goal_mapping" | "emergency_fund" | "sip_review" | "new_sip";
+export type Opportunity = { tag: OpportunityTag; title: string; tip: string };
+
+const TOPICS: readonly { tag: OpportunityTag; title: string; from: readonly PartKey[] }[] = [
+  { tag: "rebalance", title: "Spread across schemes and asset types", from: ["spread", "mix", "core"] },
+  { tag: "goal_mapping", title: "A goal for each scheme", from: ["count"] },
+  { tag: "emergency_fund", title: "Money for emergencies", from: ["buffer"] },
+  { tag: "sip_review", title: "Your running SIPs", from: ["overlap", "on_time"] },
+  { tag: "new_sip", title: "A regular monthly investment", from: ["regular"] },
+];
+
+/**
+ * Topics worth a conversation, one for each area where the score falls short, with the observation behind it.
+ * Carries no amounts, scheme names or personal details.
+ */
+export function casOpportunities(parts: readonly ScorePart[]): Opportunity[] {
+  const out: Opportunity[] = [];
+  for (const topic of TOPICS) {
+    const part = topic.from
+      .map((key) => parts.find((p) => p.key === key))
+      .find((p) => p && p.points < p.max);
+    if (part) out.push({ tag: topic.tag, title: topic.title, tip: part.tip });
+  }
+  return out;
 }

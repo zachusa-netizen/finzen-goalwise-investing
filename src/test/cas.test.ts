@@ -1,5 +1,15 @@
 import { describe, expect, it } from "vitest";
-import { analyseScheme, casScore, fyOf, gainsByFy, isLongTerm, parseCas } from "@/lib/cas";
+import {
+  analyseScheme,
+  casOpportunities,
+  casScore,
+  duplicateSipCount,
+  fyOf,
+  gainsByFy,
+  isLongTerm,
+  parseCas,
+} from "@/lib/cas";
+import { findProhibited } from "@/lib/compliance";
 import { xirr } from "@/lib/finance";
 
 // Made-up statement lines in the layout of an MF Central detailed statement.
@@ -65,8 +75,82 @@ describe("reading a consolidated account statement", () => {
   it("scores out of 100", () => {
     const { score, parts } = casScore(reports);
     expect(parts.reduce((s, p) => s + p.max, 0)).toBe(100);
-    // 2 schemes 12, largest 62% of total 6, two asset types 15, no recent SIP 5, nothing unpaid 10, KYC not OK everywhere 5
-    expect(score).toBe(53);
+    // 2 schemes 6, largest 62% of total 4, two asset types 15, debt buffer 10, flexi cap 10,
+    // no recent SIP 4, nothing unpaid 5, no repeated instalment 10, KYC not OK everywhere 3
+    expect(score).toBe(67);
+    expect(parts.map((p) => p.max)).toEqual([10, 15, 15, 10, 10, 15, 5, 10, 10]);
+  });
+});
+
+// Mostly gold, no debt, and two SIPs running side by side in the small cap scheme.
+const HEAVY = [
+  "Sample Mutual Fund",
+  "FOLIO NO: 111 KYC : OK",
+  "Sample Gold Fund - Regular - Growth ISIN: INF000C00003 Opening Unit Balance: 0.000",
+  "10-JAN-2024 Purchase - via Internet 500.00 50.000 10.00 50.000",
+  "Closing Unit Balance: 50.000 Nav as on 30-NOV-2025: INR 13.00 Valuation on 01-Dec-2025: INR 650.00",
+  "FOLIO NO: 222 KYC : OK",
+  "Sample Small Cap Fund - Regular - Growth ISIN: INF000D00004 Opening Unit Balance: 0.000",
+  "05-MAY-2025 SIP Purchase - Instalment 3/60 - via Internet 50.00 10.000 5.00 10.000",
+  "15-MAY-2025 SIP Purchase - Instalment 3/60 - via Internet 50.00 10.000 5.00 20.000",
+  "05-JUN-2025 SIP Purchase - Instalment 4/60 - via Internet 50.00 10.000 5.00 30.000",
+  "15-JUN-2025 SIP Purchase - Instalment 4/60 - via Internet 50.00 10.000 5.00 40.000",
+  "05-JUL-2025 SIP Purchase - Instalment 5/60 - via Internet 50.00 10.000 5.00 50.000",
+  "05-JUL-2025 SIP PurchasePayment not received - Instalment No 5 (50.00) (10.000) 5.00 40.000",
+  "15-JUL-2025 SIP Purchase - Instalment 5/60 - via Internet 50.00 10.000 5.00 50.000",
+  "Closing Unit Balance: 50.000 Nav as on 30-NOV-2025: INR 7.00 Valuation on 01-Dec-2025: INR 350.00",
+];
+
+describe("checkup score on a gold-heavy portfolio with overlapping SIPs", () => {
+  const schemes = parseCas(HEAVY);
+  const { score, parts } = casScore(schemes.map((s) => analyseScheme(s)));
+  const points = Object.fromEntries(parts.map((p) => [p.key, p.points]));
+
+  it("counts an instalment number paid twice, but not one that was reversed", () => {
+    expect(duplicateSipCount(schemes[0]!)).toBe(0);
+    expect(duplicateSipCount(schemes[1]!)).toBe(2); // 3/60 and 4/60; the first 5/60 was not paid
+  });
+
+  it("marks down heavy gold, no debt, no broad equity scheme and repeated instalments", () => {
+    expect(points).toEqual({
+      count: 6, // 2 schemes
+      spread: 4, // largest scheme 65%
+      mix: 6, // gold over 25%
+      buffer: 0, // no debt or hybrid
+      core: 4, // small cap only
+      regular: 4, // last SIP over 120 days ago
+      on_time: 3, // one unpaid instalment
+      overlap: 5, // two repeated instalment numbers
+      kyc: 10,
+    });
+    expect(score).toBe(42);
+    expect(score).toBeLessThan(100);
+  });
+
+  it("turns the gaps into topics to discuss, without amounts or scheme names", () => {
+    const topics = casOpportunities(parts);
+    expect(topics.map((o) => o.tag)).toEqual([
+      "rebalance",
+      "goal_mapping",
+      "emergency_fund",
+      "sip_review",
+      "new_sip",
+    ]);
+    const text = topics.map((o) => `${o.title} ${o.tip}`).join(" ");
+    expect(text).not.toMatch(/Sample|INF000|₹|INR|\d{3,}/);
+  });
+
+  it("raises no topic when every part has full points", () => {
+    expect(casOpportunities(parts.map((p) => ({ ...p, points: p.max })))).toEqual([]);
+  });
+
+  it("keeps every observation neutral", () => {
+    const flexi = casScore(parseCas(LINES).map((s) => analyseScheme(s))).parts;
+    const text = [...parts, ...flexi, ...casOpportunities(parts)]
+      .map((p) => `${"label" in p ? p.label : p.title} ${p.tip}`)
+      .join(" ");
+    expect(text).not.toMatch(/\b(rating|best|guaranteed)\b/i);
+    expect(findProhibited(text)).toEqual([]);
   });
 });
 

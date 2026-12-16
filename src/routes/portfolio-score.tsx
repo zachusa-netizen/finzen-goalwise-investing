@@ -31,13 +31,14 @@ function PortfolioScore() {
       <Section>
         <CasReports
           full={false}
-          after={(score) => (
+          after={(score, topics) => (
             <div className="no-print grid gap-6 lg:grid-cols-2">
               <Card>
                 <h2 className="text-lg font-bold">Talk through your score</h2>
                 <p className="mt-2 text-sm text-muted-foreground">
                   Leave your details and Finzen will call you to go over what the score means. Only
-                  the score is sent with your request, not your statement or holdings.
+                  the score and the topic names above are sent with your request, not your statement
+                  or holdings.
                 </p>
                 <div className="mt-4">
                   <SmartForm
@@ -45,7 +46,7 @@ function PortfolioScore() {
                     extra={{
                       kind: "contact",
                       interest: "Portfolio health score",
-                      message: `Portfolio health score: ${score} / 100`,
+                      message: `Portfolio checkup score: ${score} / 100. Topics to discuss: ${topics.join(", ") || "none"}.`,
                     }}
                     fields={[
                       { name: "name", label: "Name", required: true, autoComplete: "name" },
@@ -80,8 +81,8 @@ function PortfolioScore() {
         />
         <div className="mt-8">
           <Note>
-            The score is indicative and for education only. It does not rate any scheme, does not
-            reflect future returns and is not investment advice. Mutual Fund investments are subject
+            The score is an observation for discussion and for education only. It is not a rating
+            of you or of any scheme, does not reflect future returns and is not investment advice. Mutual Fund investments are subject
             to market risks, read all scheme related documents carefully.
           </Note>
         </div>
