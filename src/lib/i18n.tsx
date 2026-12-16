@@ -40,6 +40,11 @@ const DICT = {
   ],
   "cta.call": ["Book a Free Call", "இலவச கால் புக் செய்யுங்கள்", "फ्री कॉल बुक करें"],
   "cta.consult": ["Book a Free Consultation", "இலவச உரையாடலுக்கு புக் செய்யுங்கள்", "मुफ़्त बातचीत बुक करें"],
+  "cta.health": [
+    "Check Portfolio Health",
+    "போர்ட்ஃபோலியோ ஆரோக்கியத்தைச் சரிபார்க்கவும்",
+    "पोर्टफोलियो हेल्थ जाँचें",
+  ],
   "cta.sip": ["Try our SIP Calculator", "SIP கால்குலேட்டரைப் பாருங்கள்", "SIP कैलकुलेटर आज़माएँ"],
   "cta.invest": ["Start Investing", "முதலீட்டைத் தொடங்குங்கள்", "निवेश शुरू करें"],
   "cta.enquire": ["Enquire", "விசாரிக்க", "पूछें"],

@@ -126,7 +126,7 @@ function Index() {
             <p className="mt-5 max-w-xl text-lg text-muted-foreground">{t("hero.sub")}</p>
             <div className="mt-8 flex flex-wrap gap-3">
               <Button asChild size="lg" className="rounded-full">
-                <Link to="/contact">{t("cta.consult")}</Link>
+                <Link to="/portfolio-score">{t("cta.health")}</Link>
               </Button>
               <Button asChild size="lg" variant="outline" className="rounded-full">
                 <Link to="/calculators/$slug" params={{ slug: "sip" }}>
@@ -134,8 +134,8 @@ function Index() {
                 </Link>
               </Button>
               <Button asChild size="lg" variant="ghost" className="rounded-full">
-                <Link to="/invest">
-                  {t("cta.invest")} <ArrowRight />
+                <Link to="/contact">
+                  {t("cta.consult")} <ArrowRight />
                 </Link>
               </Button>
             </div>
