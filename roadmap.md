@@ -22,4 +22,5 @@
 - [x] Health Check refinements: three coverage figures, SIP status not verified, five separate diversification measures, thresholds shown as indicative
 - [x] Pre-release fixes: earned/assessed points as the primary result, concentration measures unscored, plan verified by ISIN against AMFI's list
 - [x] Upload wording and refusal message for unsupported files (single-folio statements); nothing shown for an unsupported or partly read file
-- [ ] Do not publish yet (live site is the 16 Dec 02:30 UTC version with the older 9-part score). Passed in preview on 16 Dec: two MF Central statements, unsupported file refused, reports and portal unaffected, privacy wording, review request content, owner notification email. Open: the owner's first Admin sign-in (a Google account not on the admin list signed in on 16 Dec), then publish on the owner's word and repeat the checks on the published site
+- [x] Published on 16 Dec (owner's word). Repeated on the published site and passed: upload wording, unsupported and non-statement files refused with no figures, two MF Central statements read, nothing sent while reading, review request content, privacy and legal pages, signed-in portal tabs and reports
+- [ ] Follow-up: the owner's first Admin sign-in with buildwealthfinzen@gmail.com (a Google account not on the admin list signed in on 16 Dec)
