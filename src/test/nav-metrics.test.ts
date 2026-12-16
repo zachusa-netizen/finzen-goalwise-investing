@@ -58,6 +58,7 @@ describe("public NAV list", () => {
   it("matches a scheme code to its AMFI entry and category", () => {
     const found = findInAmfiList(LIST, ["INF000D00004", "INF000D00006", "INF000X00000"]);
     expect(found.get("INF000D00004")).toEqual({
+      plan: "Regular",
       code: "147944",
       name: "Sample Small Cap Fund - Regular Plan - Growth",
       category: "Equity Scheme - Small Cap Fund",

@@ -5,7 +5,7 @@ import { CasReports } from "@/components/portal/CasReports";
 import { Card, Note, PageHero, Section } from "@/components/site/Bits";
 import { SmartForm } from "@/components/site/SmartForm";
 import { Button } from "@/components/ui/button";
-import { reviewMessage } from "@/lib/cas-health";
+import { reviewMessage, type Health } from "@/lib/cas-health";
 import { CONTACT_TIMES, reviewSchema } from "@/lib/form-schemas";
 import { submitReview } from "@/lib/forms.functions";
 import { seo } from "@/lib/seo";
@@ -22,15 +22,7 @@ export const Route = createFileRoute("/portfolio-score")({
 });
 
 /** Section 7: an optional request for a conversation. Only the score and topic names go with it. */
-function ReviewRequest({
-  score,
-  topics,
-  coverage,
-}: {
-  score: number | null;
-  topics: string[];
-  coverage: number;
-}) {
+function ReviewRequest({ health, topics }: { health: Health; topics: string[] }) {
   const send = useServerFn(submitReview);
   const [open, setOpen] = useState(false);
   return (
@@ -52,7 +44,7 @@ function ReviewRequest({
           <div className="mt-5">
             <p className="mb-4 rounded-md border border-border bg-muted/50 p-3 text-sm">
               Your statement and its figures stay on this device. Only your contact details, the
-              score with its assessment coverage and the topic names from &ldquo;What needs
+              points earned, the assessment coverage and the topic names from &ldquo;What needs
               attention&rdquo; are sent.
             </p>
             <SmartForm
@@ -60,7 +52,7 @@ function ReviewRequest({
               extra={{
                 kind: "contact",
                 interest: "Portfolio Health Check",
-                message: reviewMessage(score, topics, coverage),
+                message: reviewMessage(health, topics),
               }}
               fields={[
                 { name: "name", label: "Name", required: true, autoComplete: "name" },
@@ -111,9 +103,7 @@ function PortfolioScore() {
       <Section>
         <CasReports
           full={false}
-          after={(score, topics, coverage) => (
-            <ReviewRequest score={score} topics={topics} coverage={coverage} />
-          )}
+          after={(health, topics) => <ReviewRequest health={health} topics={topics} />}
         />
         <div className="mt-8 space-y-3">
           <Note>

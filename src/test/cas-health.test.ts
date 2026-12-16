@@ -7,6 +7,7 @@ import {
   fundQuality,
   HEALTH_WEIGHTS,
   planHeld,
+  verifyPlan,
   SIP_STATUS,
   sipFrequency,
   THRESHOLD_NOTE,
@@ -43,7 +44,7 @@ describe("portfolio health score", () => {
       goals: [null, 0, "Not assessed"],
       sip: [3, 5, "Assessed"], // last instalment long ago, nothing unpaid in 12 months
       cost: [null, 0, "Not assessed"],
-      concentration: [2, 5, "Assessed"], // largest scheme 62% (3 points at stake), largest fund house 62% (2)
+      concentration: [null, 0, "Not assessed"], // scheme and fund-house shares are observations, not points
     });
     for (const p of sample.parts.filter((x) => x.status === "Not assessed")) {
       expect(p.confidence).toBe("None");
@@ -52,10 +53,9 @@ describe("portfolio health score", () => {
   });
 
   it("scales the score to the assessed points and gives no band on thin coverage", () => {
-    expect(sample.coverage).toBe(10);
-    expect(sample.score).toBe(50); // 3 + 2 of 10
+    expect([sample.earned, sample.coverage, sample.score]).toEqual([3, 5, 60]);
     expect(sample.band).toBeNull();
-    expect(heavy.score).toBe(30); // 2 + 1 of 10
+    expect([heavy.earned, heavy.coverage, heavy.score]).toEqual([2, 5, 40]);
   });
 
   it("does not mark a single scheme down for being the only one", () => {
@@ -108,8 +108,8 @@ describe("portfolio health score", () => {
 describe("score coverage", () => {
   it("never gives a band below 50 assessed points, whatever the scaled score", () => {
     const mixed = casHealth(reportsOf(MIXED), "2025-12-10");
-    expect([mixed.score, mixed.coverage, mixed.band]).toEqual([70, 10, null]); // 5 + 2 of 10
-    expect(100 - mixed.coverage).toBe(90);
+    // 5 of 5 points scales to 100, which is why the scaled figure is secondary and carries no band.
+    expect([mixed.earned, mixed.coverage, mixed.score, mixed.band]).toEqual([5, 5, 100, null]);
   });
 });
 
@@ -150,17 +150,29 @@ describe("statements of different shapes", () => {
   });
 
   it("reads Regular and Direct as facts, from the name or the folio's advisor entry", () => {
-    expect(fundQuality(reports).map((f) => [f.plan, f.option, f.planFrom])).toEqual([
-      ["Regular", "Growth", "distributor code printed on the folio"],
-      ["Regular", "Growth", "distributor code printed on the folio"],
-      ["Direct", "IDCW", "scheme name in the statement"],
-      ["Not stated", "Growth", "not printed in the statement"],
-      ["Direct", "Growth", "scheme name in the statement"],
+    // The ELSS folios carry a distributor code but no plan in the name: that alone never decides the plan.
+    expect(fundQuality(reports).map((f) => [f.plan, f.option, f.planSupport !== null])).toEqual([
+      ["Not stated", "Growth", true],
+      ["Not stated", "Growth", true],
+      ["Direct", "IDCW", true],
+      ["Not stated", "Growth", false],
+      ["Direct", "Growth", true],
     ]);
-    expect([facts.regular, facts.direct, facts.planNotStated]).toEqual([2, 2, 1]);
+    expect([facts.regular, facts.direct, facts.planNotStated]).toEqual([0, 2, 3]);
     expect(planHeld({ name: "ABC Fund - Reg - Growth", viaDistributor: null }).plan).toBe("Regular");
-    expect(planHeld({ name: "ABC Fund - Growth", viaDistributor: false }).plan).toBe("Direct");
-    expect(planHeld({ name: "ABC Fund - Direct Plan", viaDistributor: true }).plan).toBe("Direct"); // the name wins
+    expect(planHeld({ name: "ABC Fund - Growth", viaDistributor: false }).plan).toBe("Not stated");
+    expect(planHeld({ name: "ABC Fund - Growth", viaDistributor: true }).plan).toBe("Not stated");
+  });
+
+  it("verifies the plan by ISIN against the scheme master and never guesses", () => {
+    expect(verifyPlan("Not stated")).toMatchObject({ plan: "Not stated", status: "Not stated" });
+    expect(verifyPlan("Regular")).toMatchObject({ plan: "Regular", status: "As printed, not verified" });
+    expect(verifyPlan("Not stated", { plan: "Regular" })).toMatchObject({ plan: "Regular", status: "Verified" });
+    expect(verifyPlan("Direct", { plan: "Direct" })).toMatchObject({ plan: "Direct", status: "Verified" });
+    expect(verifyPlan("Regular", { plan: "Direct" })).toMatchObject({ plan: "Unable to verify", status: "Unable to verify" });
+    expect(verifyPlan("Not stated", { plan: null }).plan).toBe("Unable to verify");
+    expect(verifyPlan("Not stated", null).plan).toBe("Unable to verify"); // ISIN not in the master
+    expect(verifyPlan("Direct", null)).toMatchObject({ plan: "Direct", status: "As printed, not verified" });
   });
 
   it("sorts fund types by name and gives no cost where history is incomplete", () => {
@@ -188,6 +200,17 @@ describe("separate diversification measures", () => {
     ]);
     expect(measures[2]!.value).toMatch(/Not calculated/);
     expect(overlapMatrix(reports)).toHaveLength(3); // ELSS, balanced advantage, index; never a scheme with itself
+  });
+
+  it("gives no points for how many schemes or fund houses are held", () => {
+    const score = (lines: string[]) => {
+      const h = casHealth(reportsOf(lines), "2025-12-10");
+      return [h.earned, h.coverage];
+    };
+    const oneFolio = MIXED.slice(0, 11); // the SIP scheme alone
+    expect(score(oneFolio)).toEqual(score(MIXED)); // four more holdings change nothing
+    const conc = casHealth(reports, "2025-12-10").parts.find((p) => p.key === "concentration")!;
+    expect([conc.points, conc.assessedMax, conc.status]).toEqual([null, 0, "Not assessed"]);
   });
 
   it("gives no diversification points for a spread across fund houses", () => {
@@ -287,20 +310,23 @@ describe("review request", () => {
   };
 
   it("sends the score and topic names only", () => {
-    const message = reviewMessage(50, ["SIP details", "SIP details", "Scheme concentration"], 10);
+    const thin = { earned: 3, coverage: 5, score: 60 };
+    const message = reviewMessage(thin, ["SIP details", "SIP details", "Scheme concentration"]);
     expect(message).toBe(
-      "Portfolio checkup score: 50 / 100 (preliminary; 10 of 100 points assessed). Topics to discuss: SIP details, Scheme concentration.",
+      "Portfolio checkup: 3 of 5 assessed points, coverage 5%, preliminary score 60 / 100. Topics to discuss: SIP details, Scheme concentration.",
     );
-    expect(reviewMessage(72, ["KYC status"], 60)).toBe(
-      "Portfolio checkup score: 72 / 100 (60 of 100 points assessed). Topics to discuss: KYC status.",
+    expect(reviewMessage({ earned: 43, coverage: 60, score: 72 }, ["KYC status"])).toBe(
+      "Portfolio checkup: 43 of 60 assessed points, coverage 60%, score 72 / 100. Topics to discuss: KYC status.",
     );
-    expect(reviewMessage(null, [])).toBe("Portfolio review requested. Topics to discuss: none.");
+    expect(reviewMessage({ earned: 0, coverage: 0, score: null }, [])).toBe(
+      "Portfolio review requested. Topics to discuss: none.",
+    );
     expect(reviewSchema.safeParse({ ...base, message }).success).toBe(true);
   });
 
   it("refuses a message carrying amounts or scheme names, and needs a mobile and consent", () => {
-    expect(REVIEW_MESSAGE.test("Portfolio checkup score: 50 / 100 (10 of 100 points assessed). Topics to discuss: Rs 500000 in ABC Fund.")).toBe(false);
-    const message = reviewMessage(50, ["Scheme concentration"], 10);
+    expect(REVIEW_MESSAGE.test("Portfolio checkup: 3 of 5 assessed points, coverage 5%, preliminary score 60 / 100. Topics to discuss: Rs 500000 in ABC Fund.")).toBe(false);
+    const message = reviewMessage({ earned: 3, coverage: 5, score: 60 }, ["Scheme concentration"]);
     expect(reviewSchema.safeParse({ ...base, message, mobile: "" }).success).toBe(false);
     expect(reviewSchema.safeParse({ ...base, message, consent: false }).success).toBe(false);
   });

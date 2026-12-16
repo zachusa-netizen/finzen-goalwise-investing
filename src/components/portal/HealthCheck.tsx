@@ -12,10 +12,10 @@ import {
   MEASURE_NEEDS,
   OVERLAP_TEXT,
   overlapMatrix,
-  planOf,
   QUALITY_MEASURES,
   SIP_STATUS,
   THRESHOLD_NOTE,
+  verifyPlan,
   type Health,
 } from "@/lib/cas-health";
 import { getFundMeasures } from "@/lib/fund-data.functions";
@@ -157,45 +157,52 @@ export function HealthCheck({ reports, health }: { reports: SchemeReport[]; heal
         <div className="grid gap-6 lg:grid-cols-3">
           <Card className="bg-ink text-lime">
             <p className="text-sm font-semibold uppercase tracking-wider">Finzen Portfolio Health Score</p>
-            <p className="mt-3 text-sm font-semibold">
-              {health.score === null
-                ? "Not assessed"
-                : preliminary
-                  ? "Preliminary observation"
-                  : "Score"}
+            <p className="mt-3 text-sm font-semibold">Points earned, of the points that could be assessed</p>
+            <p data-testid="health-earned" className="font-display text-6xl font-bold tabular-nums">
+              {health.score === null ? "–" : health.earned}
+              <span className="text-2xl font-semibold text-lime/70"> / {health.coverage}</span>
             </p>
-            <p data-testid="health-score" className="font-display text-6xl font-bold tabular-nums">
-              {health.score ?? "–"}
-              <span className="text-2xl font-semibold text-lime/70"> / 100</span>
-            </p>
-            {health.band && <p className="mt-2 text-lg font-semibold">{health.band}</p>}
-            <dl className="mt-4 grid grid-cols-2 gap-3 border-t border-lime/30 pt-4">
+            <dl className="mt-4 space-y-3 border-t border-lime/30 pt-4">
               <div>
                 <dt className="text-xs font-semibold uppercase tracking-wider">Assessment coverage</dt>
                 <dd data-testid="health-coverage" className="mt-1 text-2xl font-bold tabular-nums">
-                  {health.coverage}
-                  <span className="text-base font-semibold text-lime/70"> / 100 points</span>
+                  {health.coverage}%
+                  <span className="text-base font-semibold text-lime/70">
+                    {" "}
+                    ({health.coverage} of 100 points)
+                  </span>
+                </dd>
+                <dd data-testid="health-coverage-note" className="mt-1 text-sm">
+                  {health.score === null
+                    ? "None of the 100 points could be assessed from this statement because supporting data is unavailable."
+                    : `The remaining ${100 - health.coverage} points could not be assessed because supporting data is unavailable.`}
                 </dd>
               </div>
-              <div>
-                <dt className="text-xs font-semibold uppercase tracking-wider">Not assessed</dt>
-                <dd data-testid="health-unassessed" className="mt-1 text-2xl font-bold tabular-nums">
-                  {100 - health.coverage}%
-                </dd>
-              </div>
+              {health.score !== null && (
+                <div>
+                  <dt className="text-xs font-semibold uppercase tracking-wider">
+                    {preliminary ? "Preliminary score, scaled to 100" : "Score, scaled to 100"}
+                  </dt>
+                  <dd data-testid="health-score" className="mt-1 text-base font-semibold tabular-nums">
+                    {health.score} / 100{preliminary ? " (preliminary)" : ""}
+                  </dd>
+                  <dd className="mt-1 text-sm">
+                    {preliminary
+                      ? `This is ${health.earned} of ${health.coverage} points scaled up. It is not a score for the whole portfolio, and no health band is shown until at least ${HEALTH_LIMITS.bandCoverage} points can be assessed.`
+                      : health.band}
+                  </dd>
+                </div>
+              )}
             </dl>
-            <p data-testid="health-coverage-note" className="mt-3 text-sm">
-              {health.score === null
-                ? "None of the 100 points could be assessed from this statement because supporting data is unavailable."
-                : `${preliminary ? "Preliminary observation" : "Score"}: ${health.score}/100. Assessment coverage: ${health.coverage}/100 points. The remaining ${100 - health.coverage} points could not be assessed because supporting data is unavailable.`}
-            </p>
-            {preliminary && (
-              <p className="mt-2 text-sm">
-                {health.score}/100 is the share earned of the {health.coverage} points that could be
-                assessed. It is not a score for the whole portfolio, and no health band is shown
-                until at least {HEALTH_LIMITS.bandCoverage} points can be assessed.
+            <details className="mt-3 text-sm">
+              <summary className="cursor-pointer font-semibold">How the score is worked out</summary>
+              <p className="mt-2">
+                Each of the eight parts has a fixed number of points. A part earns points only when
+                the statement holds what is needed to assess it; otherwise it is &ldquo;Not
+                assessed&rdquo; and its points are left out, not counted as zero. The number of
+                schemes or fund houses you hold earns or loses no points.
               </p>
-            )}
+            </details>
             <p className="mt-3 text-xs text-lime/80">
               An educational portfolio observation. It is not a SEBI rating, a rating of any scheme
               or a guarantee of returns, and it is not investment advice.
@@ -354,7 +361,8 @@ export function HealthCheck({ reports, health }: { reports: SchemeReport[]; heal
           <h3 className="font-bold">Add published fund measures</h3>
           <p className="mt-2 text-sm text-muted-foreground">
             Rolling returns, standard deviation and maximum drawdown can be worked out from each
-            scheme&apos;s published daily NAV. To fetch it, only the scheme codes (ISINs) of your
+            scheme&apos;s published daily NAV, and the plan held can be checked by ISIN against
+            AMFI&apos;s scheme list. To fetch it, only the scheme codes (ISINs) of your
             holdings are sent. Your name, PAN, folio numbers, units and amounts are not sent, and
             nothing is saved.
           </p>
@@ -376,6 +384,7 @@ export function HealthCheck({ reports, health }: { reports: SchemeReport[]; heal
         <ul className="grid gap-4 lg:grid-cols-2">
           {funds.map((x) => {
             const m = navData?.funds.find((n) => n.isin === x.isin);
+            const plan = verifyPlan(x.plan, !m ? undefined : m.schemeName === null ? null : { plan: m.plan });
             return (
               <li key={x.id}>
                 <Card className="h-full">
@@ -392,13 +401,11 @@ export function HealthCheck({ reports, health }: { reports: SchemeReport[]; heal
                     <div>
                       <dt className="text-muted-foreground">Plan held</dt>
                       <dd>
-                        {x.plan === "Not stated" && m?.schemeName ? planOf(m.schemeName) : x.plan} ·{" "}
-                        {x.option}
-                        <span className="block text-xs text-muted-foreground">
-                          Read from:{" "}
-                          {x.plan === "Not stated" && m?.schemeName && planOf(m.schemeName) !== "Not stated"
-                            ? "scheme name published by AMFI"
-                            : x.planFrom}
+                        {plan.plan} · {x.option}
+                        <span className={`ml-2 ${badge}`}>{plan.status}</span>
+                        <span className="mt-1 block text-xs text-muted-foreground">
+                          {plan.basis}
+                          {plan.status !== "Verified" && x.planSupport ? ` ${x.planSupport}` : ""}
                         </span>
                       </dd>
                     </div>

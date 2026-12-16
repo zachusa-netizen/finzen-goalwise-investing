@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { loadFundMeasures } from "@/lib/fund-data.server";
+import { findInAmfiList, loadFundMeasures } from "@/lib/fund-data.server";
 
 const LIST = [
   "Open Ended Schemes(Equity Scheme - Flexi Cap Fund)",
@@ -50,6 +50,19 @@ describe("published NAV lookup", () => {
     const young = by["INF000A00003"]?.measures;
     expect(young).toMatchObject({ from: "2025-11-10", to: "2025-12-01", rolling: [], volatility: null });
     expect(by["INF000A00003"]?.category).toBe("Equity Scheme - Flexi Cap Fund");
+    expect([by["INF000A00003"]?.plan, by["INF000Z99999"]?.plan]).toEqual(["Regular", null]);
+  });
+
+  it("reads the plan from the scheme master's plan column, and leaves it empty when none is recorded", () => {
+    const found = findInAmfiList(
+      [
+        "147944;INF000B00001;-;Sample Small Cap Fund;Regular Plan;Growth;51.228;15-Dec-2026",
+        "147945;INF000B00002;-;Sample Small Cap Fund;Direct Plan;Growth;56.1;15-Dec-2026",
+        "147946;INF000B00003;-;Sample Old Fund;-;Growth;12.3;15-Dec-2026",
+      ].join("\n"),
+      ["INF000B00001", "INF000B00002", "INF000B00003"],
+    );
+    expect([...found.values()].map((x) => x.plan)).toEqual(["Regular", "Direct", null]);
   });
 
   it("reports an unreachable NAV list as a failure, not as empty measures", async () => {

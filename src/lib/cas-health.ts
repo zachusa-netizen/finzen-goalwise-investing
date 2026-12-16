@@ -39,12 +39,10 @@ export const HEALTH_LIMITS = {
   /** A recurring purchase counts as recent when an instalment went through within this many days of the statement date. It does not show that a mandate is active. */
   activeSipDays: 45,
   lapsedSipDays: 120,
-  /** Share of the value in the largest scheme: up to the first is full points, up to the second is part. */
+  /** Share of the value in the largest scheme: above the first it is noted, above the second flagged for discussion. No points. */
   schemeShare: [0.4, 0.6],
   /** Share of the value with the largest fund house. */
   amcShare: [0.5, 0.75],
-  /** How the points for "Concentration risk" are split between its two measures. */
-  concentrationSplit: { scheme: 0.6, amc: 0.4 },
   /** Below this share of assessed points the score is shown as preliminary, without a band. */
   bandCoverage: 50,
   smallSip: 1000,
@@ -77,13 +75,48 @@ const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? o
 export type Plan = "Regular" | "Direct" | "Not stated";
 export const planOf = (name: string): Plan =>
   /\bdir(ect)?\b/i.test(name) ? "Direct" : /\breg(ular)?\b/i.test(name) ? "Regular" : "Not stated";
-/** The plan held, as a fact: from the scheme name, else from the folio's distributor entry. Never a suggestion. */
-export function planHeld(s: Pick<CasScheme, "name" | "viaDistributor">): { plan: Plan; from: string } {
-  const named = planOf(s.name);
-  if (named !== "Not stated") return { plan: named, from: "scheme name in the statement" };
-  if (s.viaDistributor === true) return { plan: "Regular", from: "distributor code printed on the folio" };
-  if (s.viaDistributor === false) return { plan: "Direct", from: "folio marked DIRECT in the statement" };
-  return { plan: "Not stated", from: "not printed in the statement" };
+/**
+ * The plan as printed in the statement's scheme name. A distributor code on the folio is kept only as
+ * supporting evidence: it never decides the plan on its own.
+ */
+export function planHeld(s: Pick<CasScheme, "name" | "viaDistributor">): { plan: Plan; support: string | null } {
+  return {
+    plan: planOf(s.name),
+    support:
+      s.viaDistributor === true
+        ? "A distributor code is printed on this folio. That is consistent with a Regular plan but does not establish it."
+        : s.viaDistributor === false
+          ? "This folio is marked DIRECT in the statement. That is consistent with a Direct plan but does not establish it."
+          : null,
+  };
+}
+
+export type PlanCheck = {
+  plan: Plan | "Unable to verify";
+  status: "Verified" | "As printed, not verified" | "Not stated" | "Unable to verify";
+  basis: string;
+};
+/**
+ * Checks the plan against a scheme master entry matched by ISIN. `master` is undefined before any lookup,
+ * null when the ISIN is not in the master, else the plan the master records (null when it records none).
+ * Disagreement or silence is reported as such; nothing is guessed.
+ */
+export function verifyPlan(printed: Plan, master?: { plan: "Regular" | "Direct" | null } | null): PlanCheck {
+  if (master === undefined)
+    return printed === "Not stated"
+      ? { plan: "Not stated", status: "Not stated", basis: "The scheme name in the statement does not state the plan, and it has not been checked against AMFI's scheme list." }
+      : { plan: printed, status: "As printed, not verified", basis: "As printed in the statement's scheme name; not yet checked against AMFI's scheme list." };
+  if (master === null)
+    return printed === "Not stated"
+      ? { plan: "Unable to verify", status: "Unable to verify", basis: "The statement does not state the plan and this ISIN is not in AMFI's scheme list." }
+      : { plan: printed, status: "As printed, not verified", basis: "As printed in the statement's scheme name; this ISIN is not in AMFI's scheme list." };
+  if (master.plan === null)
+    return printed === "Not stated"
+      ? { plan: "Unable to verify", status: "Unable to verify", basis: "Neither the statement nor AMFI's scheme list states the plan for this ISIN." }
+      : { plan: printed, status: "As printed, not verified", basis: "As printed in the statement's scheme name; AMFI's scheme list records no plan for this ISIN." };
+  if (printed !== "Not stated" && printed !== master.plan)
+    return { plan: "Unable to verify", status: "Unable to verify", basis: `The statement prints ${printed} but AMFI's scheme list records ${master.plan} for this ISIN.` };
+  return { plan: master.plan, status: "Verified", basis: "ISIN matched in AMFI's scheme list." };
 }
 
 export const SIP_STATUS = "Current SIP status not verified.";
@@ -219,9 +252,9 @@ export const THRESHOLD_NOTE =
   "These are indicative screening thresholds chosen by Finzen for this check, not universal industry standards.";
 const p100 = (share: number) => `${Math.round(share * 100)}%`;
 export const THRESHOLDS = {
-  scheme: `Scheme concentration: largest scheme up to ${p100(HEALTH_LIMITS.schemeShare[0])} of the value earns full points, up to ${p100(HEALTH_LIMITS.schemeShare[1])} part, above that it is flagged.`,
-  amc: `Fund-house concentration: largest fund house up to ${p100(HEALTH_LIMITS.amcShare[0])} of the value earns full points, up to ${p100(HEALTH_LIMITS.amcShare[1])} part, above that it is flagged.`,
-  overlap: `Stock overlap between two schemes: below ${HEALTH_LIMITS.overlap[0]}% low, ${HEALTH_LIMITS.overlap[0]}% to under ${HEALTH_LIMITS.overlap[1]}% moderate, ${HEALTH_LIMITS.overlap[1]}% or more high. Worked out only from disclosed stock holdings of both schemes.`,
+  scheme: `Largest scheme above ${p100(HEALTH_LIMITS.schemeShare[0])} of the value is noted; above ${p100(HEALTH_LIMITS.schemeShare[1])} it is raised for discussion. It carries no points.`,
+  amc: `Largest fund house above ${p100(HEALTH_LIMITS.amcShare[0])} of the value is noted; above ${p100(HEALTH_LIMITS.amcShare[1])} it is raised for discussion. It carries no points.`,
+  overlap: `Below ${HEALTH_LIMITS.overlap[0]}% low, ${HEALTH_LIMITS.overlap[0]}% to under ${HEALTH_LIMITS.overlap[1]}% moderate, ${HEALTH_LIMITS.overlap[1]}% or more high. Worked out only from disclosed stock holdings of both schemes.`,
 } as const;
 
 type Draft = {
@@ -323,36 +356,34 @@ const ASSESS: Record<HealthKey, (f: PortfolioFacts) => Draft> = {
         "With one scheme in the statement, concentration depends on what that scheme itself holds.",
         ["Stock and sector holdings of the scheme"],
       );
-    const split = HEALTH_LIMITS.concentrationSplit;
+    // Not scored: a scheme-level share depends on how many schemes are held, so points here would reward
+    // holding more schemes. Real concentration is in the stocks and sectors underneath.
+    const raiseAt = HEALTH_LIMITS.schemeShare[1];
     const text = `Scheme concentration: your largest scheme holds ${pct(f.topSchemeShare)} of the value.`;
-    const even = f.topSchemeShare <= HEALTH_LIMITS.schemeShare[0];
     const amc = f.topAmcShare !== null && f.amcs !== null;
     const house = amc
       ? `Fund-house concentration: your money is with ${plural(f.amcs ?? 0, "fund house")}; the largest holds ${pct(f.topAmcShare ?? 0)} of the value.`
       : "";
-    const wide = amc && (f.topAmcShare ?? 1) <= HEALTH_LIMITS.amcShare[0];
-    const coverage = split.scheme + (amc ? split.amc : 0);
-    const earned =
-      split.scheme * step(f.topSchemeShare, HEALTH_LIMITS.schemeShare, 0.2) +
-      (amc ? split.amc * step(f.topAmcShare ?? 1, HEALTH_LIMITS.amcShare, 0.3) : 0);
+    const raised = [
+      ...(f.topSchemeShare > raiseAt ? [text] : []),
+      ...(amc && (f.topAmcShare ?? 0) > HEALTH_LIMITS.amcShare[1] ? [house] : []),
+    ];
     return {
-      coverage,
-      fraction: earned / coverage,
-      confidence: "High",
-      reason: `Two separate measures read from the value of each holding in the statement. ${THRESHOLDS.scheme} ${THRESHOLDS.amc} ${THRESHOLD_NOTE} Neither measure shows how diversified the underlying holdings are.`,
-      positives: [...(even ? [text] : []), ...(wide ? [house] : [])],
-      issues: [...(even ? [] : [text]), ...(amc && !wide ? [house] : [])],
-      missing: [
-        "Stock and sector concentration inside each scheme",
-        ...(amc ? [] : ["The fund house of each scheme, which could not be read from this statement"]),
-      ],
+      coverage: 0,
+      fraction: 0,
+      confidence: "None",
+      reason: `Not scored. ${text} ${house} These two figures are observations only: the share of one scheme depends on how many schemes you hold, and one scheme can itself be widely spread, so points for them would reward or penalise the number of schemes. Concentration risk is scored only from the stocks and sectors the schemes hold. ${THRESHOLDS.scheme} ${THRESHOLDS.amc} ${THRESHOLD_NOTE}`,
+      issues: raised,
+      missing: ["Stock and sector concentration inside each scheme"],
     };
   },
 };
 
 export type Attention = { topic: string; text: string };
 export type Health = {
-  /** Score on the assessed parts, scaled to 100; null when nothing could be assessed. */
+  /** Points earned on the assessed parts: the primary result, read against `coverage`. */
+  earned: number;
+  /** The same result scaled to 100, secondary and preliminary on thin coverage; null when nothing could be assessed. */
   score: number | null;
   /** Points out of 100 that the statement could support. */
   coverage: number;
@@ -424,6 +455,7 @@ export function casHealth(reports: readonly SchemeReport[], today?: string): Hea
     add("Fund quality and overlap", "Fund quality, overlap between schemes, costs and risk measures could not be assessed from a statement alone.");
 
   return {
+    earned,
     score,
     coverage,
     band,
@@ -476,8 +508,8 @@ export type FundAssessment = {
   amc: string;
   category: string | null;
   plan: Plan;
-  /** Where the plan was read from. */
-  planFrom: string;
+  /** Supporting evidence from the folio (a distributor code or a DIRECT mark); never the basis of the plan. */
+  planSupport: string | null;
   option: ReturnType<typeof optionOf>;
   share: number;
   /** First purchase in the statement; null when units were held before it begins. */
@@ -502,7 +534,7 @@ export function fundQuality(reports: readonly SchemeReport[]): FundAssessment[] 
     amc: r.scheme.amc,
     category: categoryOf(r.scheme.name),
     plan: planHeld(r.scheme).plan,
-    planFrom: planHeld(r.scheme).from,
+    planSupport: planHeld(r.scheme).support,
     option: optionOf(r.scheme.name),
     share: total > 0 ? r.scheme.value / total : 0,
     heldSince: r.scheme.openingUnits > 0 ? null : (r.scheme.txns.find((t) => t.units > 0)?.date ?? null),
@@ -659,12 +691,13 @@ export function diversificationMeasures(f: PortfolioFacts, pairs: readonly Overl
   ];
 }
 
-/** The line sent with a review request: the score, how much of it was assessed, and topic names only; never statement data. */
-export const REVIEW_MESSAGE = /^Portfolio (checkup score: \d{1,3} \/ 100 \((preliminary; )?\d{1,3} of 100 points assessed\)|review requested)\. Topics to discuss: [A-Za-z ,]{1,300}\.$/;
-export function reviewMessage(score: number | null, topics: readonly string[], coverage = 0): string {
+/** The line sent with a review request: points earned, coverage and topic names only; never statement data. */
+export const REVIEW_MESSAGE =
+  /^Portfolio (checkup: \d{1,3} of \d{1,3} assessed points, coverage \d{1,3}%, (preliminary )?score \d{1,3} \/ 100|review requested)\. Topics to discuss: [A-Za-z ,]{1,300}\.$/;
+export function reviewMessage(h: Pick<Health, "score" | "earned" | "coverage">, topics: readonly string[]): string {
   const head =
-    score === null
+    h.score === null
       ? "Portfolio review requested"
-      : `Portfolio checkup score: ${score} / 100 (${coverage < HEALTH_LIMITS.bandCoverage ? "preliminary; " : ""}${coverage} of 100 points assessed)`;
+      : `Portfolio checkup: ${h.earned} of ${h.coverage} assessed points, coverage ${h.coverage}%, ${h.coverage < HEALTH_LIMITS.bandCoverage ? "preliminary " : ""}score ${h.score} / 100`;
   return `${head}. Topics to discuss: ${[...new Set(topics)].join(", ") || "none"}.`;
 }

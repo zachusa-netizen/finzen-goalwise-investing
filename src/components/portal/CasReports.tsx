@@ -14,7 +14,7 @@ import {
   type AssetKind,
   type CasScheme,
 } from "@/lib/cas";
-import { casHealth } from "@/lib/cas-health";
+import { casHealth, type Health } from "@/lib/cas-health";
 import { PdfPasswordError, readPdfLines } from "@/lib/cas-pdf";
 import { inr } from "@/lib/finance";
 import { TAX } from "@/lib/tax-config";
@@ -54,7 +54,7 @@ export function CasReports({
 }: {
   full: boolean;
   /** Receives the score (null when nothing could be assessed) and topic names; never any statement data. */
-  after?: (score: number | null, topics: string[], coverage: number) => ReactNode;
+  after?: (health: Health, topics: string[]) => ReactNode;
 }) {
   const [schemes, setSchemes] = useState<CasScheme[] | null>(null);
   const [kinds, setKinds] = useState<Record<string, AssetKind>>({});
@@ -203,7 +203,7 @@ export function CasReports({
         <>
           <HealthCheck reports={reports} health={health} />
 
-          {after?.(health.score, [...new Set(health.attention.map((x) => x.topic))], health.coverage)}
+          {after?.(health, [...new Set(health.attention.map((x) => x.topic))])}
 
           {full && (
             <>

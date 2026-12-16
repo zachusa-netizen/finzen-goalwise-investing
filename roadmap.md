@@ -18,6 +18,7 @@
 - [x] WhatsApp Channel link in footer and contact page
 - [x] Portfolio Health Check on /portfolio-score: 8-part score, snapshot, working well / needs attention, fund quality, diversification check, review request form
 - [x] Fund rolling returns, standard deviation and drawdown from public NAV history, fetched on the visitor's click
-- [ ] Not assessed until a data source is chosen: benchmark and category comparison, Sharpe/Sortino (needs a published risk-free rate), costs, manager, sector/market-cap and stock overlap (90 of 100 score points)
+- [ ] Not assessed until a data source is chosen: benchmark and category comparison, Sharpe/Sortino (needs a published risk-free rate), costs, manager, sector/market-cap and stock overlap (95 of 100 score points)
 - [x] Health Check refinements: three coverage figures, SIP status not verified, five separate diversification measures, thresholds shown as indicative
-- [ ] Health Check not production-ready: untested with real CAMS/KFintech statements, a password-locked file, a real admin sign-in and the owner's inbox receipt of the notification (waits on owner's samples and sign-in)
+- [x] Pre-release fixes: earned/assessed points as the primary result, concentration measures unscored, plan verified by ISIN against AMFI's list
+- [ ] Do not publish yet (live site is the 16 Dec 02:30 UTC version with the older 9-part score): waits on a genuine CAMS statement, a genuine KFintech statement, the owner's confirmation that the notification email arrived, and the owner's first Admin sign-in; then publish and test the published site

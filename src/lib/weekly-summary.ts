@@ -28,7 +28,7 @@ export type WeeklySummaryResult =
   | { ok: true; digest: WeeklyDigest; text: string; flagged: string[] }
   | { ok: false; error: string; digest?: WeeklyDigest };
 
-const CHECKUP = /Portfolio checkup score:\s*(\d{1,3})\s*\/\s*100(?:\s*\([^)]*\))?\.\s*Topics to discuss:\s*(.*?)\.?\s*$/s;
+const CHECKUP = /Portfolio checkup(?: score)?:[^.]*?(\d{1,3})\s*\/\s*100[^.]*\.\s*Topics to discuss:\s*(.*?)\.?\s*$/s;
 const MAX_NOTES = 60;
 const MAX_NOTE_LENGTH = 300;
 

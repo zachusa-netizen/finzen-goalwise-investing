@@ -5,12 +5,15 @@ import { navMeasures, type NavMeasures, type NavPoint } from "./nav-metrics";
 const AMFI_NAV_LIST = "https://portal.amfiindia.com/spages/NAVAll.txt";
 const NAV_HISTORY = "https://api.mfapi.in/mf/";
 export const FUND_DATA_SOURCE = "AMFI daily NAV (amfiindia.com), history through mfapi.in";
+export const SCHEME_MASTER = "AMFI's daily scheme and NAV list (amfiindia.com)";
 
 export type FundMeasures = {
   isin: string;
   /** Name, category and plan as published by AMFI; null when the ISIN is not in AMFI's list. */
   schemeName: string | null;
   category: string | null;
+  /** The plan AMFI's list records for this ISIN; null when it records none or the ISIN is not listed. */
+  plan: "Regular" | "Direct" | null;
   measures: NavMeasures | null;
   /** Why measures are missing, when they are. */
   note: string | null;
@@ -19,7 +22,8 @@ export type FundMeasuresResult =
   | { ok: true; source: string; funds: FundMeasures[] }
   | { ok: false; error: string };
 
-type Listed = { code: string; name: string; category: string; option: string };
+type Listed = { code: string; name: string; category: string; option: string; plan: "Regular" | "Direct" | null };
+const planIn = (text: string) => (/\bdirect\b/i.test(text) ? "Direct" : /\bregular\b/i.test(text) ? "Regular" : null);
 
 /** Finds each ISIN in AMFI's daily list, with the scheme category printed above its block. */
 export function findInAmfiList(text: string, isins: readonly string[]): Map<string, Listed> {
@@ -42,6 +46,8 @@ export function findInAmfiList(text: string, isins: readonly string[]): Map<stri
         name: [f[3], f[4], f[5]].filter((x) => x && x !== "-").join(" - "),
         category,
         option: f.length >= 8 ? (f[5] ?? "") : (f[3] ?? ""),
+        // The list has a plan column; older six-field rows carry the plan in the name.
+        plan: planIn(f.length >= 8 ? (f[4] ?? "") : (f[3] ?? "")),
       });
     }
   }
@@ -82,7 +88,7 @@ export async function loadFundMeasures(isins: readonly string[]): Promise<FundMe
   const funds = await Promise.all(
     [...new Set(isins)].map(async (isin): Promise<FundMeasures> => {
       const hit = list.get(isin);
-      const base = { isin, schemeName: hit?.name ?? null, category: hit?.category || null };
+      const base = { isin, schemeName: hit?.name ?? null, category: hit?.category || null, plan: hit?.plan ?? null };
       if (!hit) return { ...base, measures: null, note: "This scheme code is not in AMFI's daily NAV list." };
       if (!/growth/i.test(hit.option))
         return {
