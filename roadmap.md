@@ -14,11 +14,12 @@
 - [x] Investor portal: Google/email sign-in, saved profile, goals, net-worth dashboard, investors list in admin
 - [x] Invest module: mutual fund SIP/lumpsum request then official platform; FD and Pre-IPO enquiries with risk notices
 - [x] Portfolio score page and portfolio, capital-gains and tax reports from an uploaded statement (read on the device, not kept)
-- [ ] Statement reader checked only against the owner's MF Central sample; CAMS/KFintech layouts need a sample each
+- [ ] Deferred by the owner, not release blockers: CAMS and KFintech consolidated statements, single-folio statements, issuer-locked statement check
 - [x] WhatsApp Channel link in footer and contact page
 - [x] Portfolio Health Check on /portfolio-score: 8-part score, snapshot, working well / needs attention, fund quality, diversification check, review request form
 - [x] Fund rolling returns, standard deviation and drawdown from public NAV history, fetched on the visitor's click
 - [ ] Not assessed until a data source is chosen: benchmark and category comparison, Sharpe/Sortino (needs a published risk-free rate), costs, manager, sector/market-cap and stock overlap (95 of 100 score points)
 - [x] Health Check refinements: three coverage figures, SIP status not verified, five separate diversification measures, thresholds shown as indicative
 - [x] Pre-release fixes: earned/assessed points as the primary result, concentration measures unscored, plan verified by ISIN against AMFI's list
-- [ ] Do not publish yet (live site is the 16 Dec 02:30 UTC version with the older 9-part score). Passed: notification email reached the owner's inbox; a second genuine MF Central statement. Open: a genuine CAMS consolidated statement, a genuine KFintech consolidated statement (the KFintech single-folio account statement supplied is a different document; the reader declines it cleanly and reading it would need a reader change the owner has put on hold), a statement locked by its issuer, the owner's first Admin sign-in; then publish and test the published site
+- [x] Upload wording and refusal message for unsupported files (single-folio statements); nothing shown for an unsupported or partly read file
+- [ ] Do not publish yet (live site is the 16 Dec 02:30 UTC version with the older 9-part score). Passed in preview on 16 Dec: two MF Central statements, unsupported file refused, reports and portal unaffected, privacy wording, review request content, owner notification email. Open: the owner's first Admin sign-in (a Google account not on the admin list signed in on 16 Dec), then publish on the owner's word and repeat the checks on the published site

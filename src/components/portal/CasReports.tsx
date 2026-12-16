@@ -16,6 +16,7 @@ import {
 } from "@/lib/cas";
 import { casHealth, type Health } from "@/lib/cas-health";
 import { PdfPasswordError, readPdfLines } from "@/lib/cas-pdf";
+import { statementProblem } from "@/lib/cas-support";
 import { inr } from "@/lib/finance";
 import { TAX } from "@/lib/tax-config";
 
@@ -67,13 +68,13 @@ export function CasReports({
   const read = async (f: File, pw?: string) => {
     setBusy(true);
     setError("");
+    // Figures from an earlier file never stay on screen beside a message about a new one.
+    setSchemes(null);
     try {
       const found = parseCas(await readPdfLines(f, pw));
-      if (found.length === 0) {
-        setSchemes(null);
-        setError(
-          "We could not find mutual fund holdings in this file. Please choose a detailed Consolidated Account Statement (PDF) from MF Central, CAMS or KFintech.",
-        );
+      const problem = statementProblem(found);
+      if (problem) {
+        setError(problem);
       } else {
         setSchemes(found);
         setKinds({});
@@ -84,7 +85,10 @@ export function CasReports({
       if (e instanceof PdfPasswordError) {
         setLocked(true);
         if (pw) setError("That password did not open the file. Please check it and try again.");
-      } else setError("We could not read this file. Please check that it is a PDF statement.");
+      } else
+        setError(
+          "We could not read this file, so no figures are shown. Please check that it is a detailed Consolidated Account Statement (CAS) in PDF.",
+        );
     }
     setBusy(false);
   };
@@ -129,6 +133,11 @@ export function CasReports({
             CAMS
           </a>
           . For complete figures, ask for it from the date of your first investment.
+        </p>
+        <p className="mt-2 text-sm text-muted-foreground" data-testid="supported-note">
+          The Portfolio Health Check currently accepts supported consolidated mutual fund CAS PDFs;
+          it has been checked with the MF Central detailed statement. A single-folio account
+          statement from one fund house or registrar is not currently supported.
         </p>
         <div className="mt-4 flex flex-wrap items-end gap-3">
           <div>
@@ -194,8 +203,8 @@ export function CasReports({
         )}
         <p className="mt-4 text-xs text-muted-foreground">
           Your statement is read on your own device. It is not uploaded to Finzen and is not kept;
-          PAN, address and contact details in it are ignored. Published fund data is fetched only
-          if you ask for it, using scheme codes alone. Never share OTP, PIN or bank passwords.
+          PAN, address and contact details in it are ignored. Published fund data is fetched only if
+          you ask for it, using scheme codes alone. Never share OTP, PIN or bank passwords.
         </p>
       </Card>
 
@@ -221,7 +230,15 @@ export function CasReports({
                   </Button>
                 </div>
                 <Table
-                  head={["Scheme", "Type", "Units", "Value", "Cost", "Gain", "Yearly return (XIRR)"]}
+                  head={[
+                    "Scheme",
+                    "Type",
+                    "Units",
+                    "Value",
+                    "Cost",
+                    "Gain",
+                    "Yearly return (XIRR)",
+                  ]}
                 >
                   {reports.map((r) => (
                     <tr key={keyOf(r.scheme)}>
@@ -253,7 +270,9 @@ export function CasReports({
                       </td>
                       <td className={td}>{units(r.scheme.closingUnits)}</td>
                       <td className={td}>{inr(r.scheme.value)}</td>
-                      <td className={td}>{r.costHeld === null ? "Not in statement" : inr(r.costHeld)}</td>
+                      <td className={td}>
+                        {r.costHeld === null ? "Not in statement" : inr(r.costHeld)}
+                      </td>
                       <td className={td}>{r.gain === null ? "–" : signed(r.gain)}</td>
                       <td className={td}>{r.xirr === null ? "–" : `${r.xirr.toFixed(1)}%`}</td>
                     </tr>

@@ -98,7 +98,7 @@ function PortfolioScore() {
       <PageHero
         eyebrow="Free check"
         title="Portfolio Health Check"
-        intro="Choose your mutual fund account statement to see a snapshot of your existing holdings, a health score with its reasons, and what may be worth a conversation. The file stays on your device and no form stands in the way."
+        intro="Choose your mutual fund Consolidated Account Statement (CAS) to see a snapshot of your existing holdings, a health score with its reasons, and what may be worth a conversation. The file stays on your device and no form stands in the way."
       />
       <Section>
         <CasReports
@@ -108,10 +108,10 @@ function PortfolioScore() {
         <div className="mt-8 space-y-3">
           <Note>
             The Portfolio Health Check is an educational observation of the holdings in your
-            statement. It is not a SEBI rating, a rating of you or of any scheme, or a guarantee
-            of returns, and it is not investment advice. It does not tell you to buy, sell or
-            switch any scheme. Mutual Fund investments are subject to market risks, read all
-            scheme related documents carefully.
+            statement. It is not a SEBI rating, a rating of you or of any scheme, or a guarantee of
+            returns, and it is not investment advice. It does not tell you to buy, sell or switch
+            any scheme. Mutual Fund investments are subject to market risks, read all scheme related
+            documents carefully.
           </Note>
           <Note>
             Finzen is an AMFI Registered Mutual Fund Distributor, not a SEBI Registered Investment
