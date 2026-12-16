@@ -43,3 +43,4 @@ use the editor.
 - Invest requests and FD / Pre-IPO enquiries go to the `leads` table with kind `invest` via `submitInvest`; no order or payment code. Why: orders happen on the official platform.
 - `booked_slots` is callable by the server only (admin client in `loadBookedSlots`); `has_role` answers only for the signed-in caller; a new `site_settings` key must be added to the public-read policies to reach visitors. Why: security scan fixes.
 - The checkup score's lead message carries only the score and `casOpportunities` topic titles (mapped from `ScorePart.key`); never amounts, scheme names or other statement data. Why: CAS is read, not kept.
+- AI calls go through `@lovable.dev/ai-gateway` in `*.server.ts` only; the admin weekly summary (`src/lib/admin.server.ts`) checks `has_role` first and sends the model only the output of `digestPrompt` (counts plus `redact`-ed notes), never names, mobiles or emails. Why: lead contact details stay out of AI requests.

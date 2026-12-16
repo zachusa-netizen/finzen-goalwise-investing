@@ -8,6 +8,9 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Textarea } from "@/components/ui/textarea";
 import { lovable } from "@/integrations/lovable";
 import { supabase } from "@/integrations/supabase/client";
+import { useServerFn } from "@tanstack/react-start";
+import { weeklySummary } from "@/lib/admin.functions";
+import type { Count, WeeklySummaryResult } from "@/lib/weekly-summary";
 import { findProhibited } from "@/lib/compliance";
 import { DEFAULT_SETTINGS, SETTINGS_KEYS } from "@/lib/site";
 
@@ -486,6 +489,90 @@ function Audit() {
   );
 }
 
+function Counts({ title, rows }: { title: string; rows: Count[] }) {
+  return (
+    <Card className="space-y-2">
+      <h3 className="font-semibold">{title}</h3>
+      {rows.length === 0 && <p className="text-sm text-muted-foreground">None this week.</p>}
+      <ul className="space-y-1 text-sm">
+        {rows.map((r) => (
+          <li key={r.label} className="flex justify-between gap-3">
+            <span className="min-w-0 capitalize">{r.label.replace(/_/g, " ")}</span>
+            <b>{r.count}</b>
+          </li>
+        ))}
+      </ul>
+    </Card>
+  );
+}
+
+function WeeklySummary() {
+  const run = useServerFn(weeklySummary);
+  const [busy, setBusy] = useState(false);
+  const [result, setResult] = useState<WeeklySummaryResult | null>(null);
+  const generate = async () => {
+    setBusy(true);
+    try {
+      setResult(await run());
+    } catch {
+      toast.error("The summary could not be loaded. Please sign in again and retry.");
+    } finally {
+      setBusy(false);
+    }
+  };
+  const d = result?.digest;
+  return (
+    <div className="space-y-4">
+      <div className="flex flex-wrap items-center gap-3">
+        <Button className="rounded-full" onClick={generate} disabled={busy}>
+          {busy ? "Writing the summary…" : result ? "Refresh summary" : "Summarise the last 7 days"}
+        </Button>
+        <p className="text-sm text-muted-foreground">
+          Covers new leads and portfolio checkup topics. Names, phone numbers and emails are not
+          sent to the AI.
+        </p>
+      </div>
+      {result && !result.ok && (
+        <p role="alert" className="text-sm font-medium text-destructive">
+          {result.error}
+        </p>
+      )}
+      {d && (
+        <p className="text-sm text-muted-foreground" data-testid="summary-week">
+          {d.from} to {d.to} · {d.total} new {d.total === 1 ? "lead" : "leads"} · {d.checkups}{" "}
+          checkup {d.checkups === 1 ? "request" : "requests"}
+          {d.averageScore === null ? "" : ` · average score ${d.averageScore} / 100`}
+        </p>
+      )}
+      {result?.ok && (
+        <Card className="space-y-2">
+          <h3 className="font-semibold">This week in brief</h3>
+          <p className="whitespace-pre-line leading-relaxed" data-testid="summary-text">
+            {result.text}
+          </p>
+          {result.flagged.length > 0 && (
+            <p className="text-sm font-medium text-destructive">
+              Compliance flag: {result.flagged.join(", ")}. Reword before sharing this text.
+            </p>
+          )}
+          <p className="text-xs text-muted-foreground">
+            Written by AI from the counts below, for internal use only. Check it against the Leads
+            tab before acting on it.
+          </p>
+        </Card>
+      )}
+      {d && d.total > 0 && (
+        <div className="grid items-start gap-3 sm:grid-cols-2 lg:grid-cols-4">
+          <Counts title="Checkup topics" rows={d.topics} />
+          <Counts title="Lead type" rows={d.kinds} />
+          <Counts title="Interest" rows={d.interests} />
+          <Counts title="City" rows={d.cities} />
+        </div>
+      )}
+    </div>
+  );
+}
+
 function Admin() {
   const [state, setState] = useState<"loading" | "out" | "denied" | "in">("loading");
   const check = useCallback(async () => {
@@ -530,14 +617,23 @@ function Admin() {
     <Section title="Admin">
       <Tabs defaultValue="leads">
         <TabsList className="mb-6 h-auto flex-wrap justify-start gap-1 rounded-2xl">
-          {["leads", "bookings", "tickets", "investors", "testimonials", "articles", "settings", "checker", "audit"].map(
+          {["summary", "leads", "bookings", "tickets", "investors", "testimonials", "articles", "settings", "checker", "audit"].map(
             (t) => (
               <TabsTrigger key={t} value={t} className="rounded-xl capitalize">
-                {t === "checker" ? "Content checker" : t === "audit" ? "Audit log" : t}
+                {t === "summary"
+                  ? "Weekly summary"
+                  : t === "checker"
+                    ? "Content checker"
+                    : t === "audit"
+                      ? "Audit log"
+                      : t}
               </TabsTrigger>
             ),
           )}
         </TabsList>
+        <TabsContent value="summary">
+          <WeeklySummary />
+        </TabsContent>
         <TabsContent value="leads">
           <Inbox
             table="leads"
