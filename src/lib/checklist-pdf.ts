@@ -10,7 +10,7 @@ export type ChecklistDoc = {
 };
 
 // The built-in PDF fonts cover Latin text only.
-const clean = (s: string) =>
+export const clean = (s: string) =>
   s.replace(/₹/g, "Rs. ").replace(/[^\x20-\x7E\xA0-\xFF\u2013\u2014\u2018\u2019\u201C\u201D]/g, "");
 
 export async function checklistPdf(doc: ChecklistDoc): Promise<Blob> {
