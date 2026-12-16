@@ -1,0 +1,525 @@
+// The Finzen Portfolio Health Check: an educational observation built only from what a statement holds.
+// A part that the statement cannot support is marked "Not assessed"; nothing here is assumed or invented,
+// and nothing recommends buying, selling or switching a scheme.
+import { KIND_LABEL, SIP_NOTE, type AssetKind, type SchemeReport } from "./cas";
+
+/** Points for each part; change the weights here. They add up to 100. */
+export const HEALTH_WEIGHTS = {
+  quality: 25,
+  diversification: 20,
+  allocation: 15,
+  risk: 15,
+  goals: 10,
+  sip: 5,
+  cost: 5,
+  concentration: 5,
+} as const;
+export type HealthKey = keyof typeof HEALTH_WEIGHTS;
+
+export const HEALTH_LABELS: Record<HealthKey, string> = {
+  quality: "Fund quality",
+  diversification: "Diversification and overlap",
+  allocation: "Asset allocation",
+  risk: "Risk and volatility",
+  goals: "Goal suitability",
+  sip: "SIP consistency",
+  cost: "Cost efficiency",
+  concentration: "Concentration risk",
+};
+
+export const HEALTH_BANDS = [
+  { min: 85, label: "Strong portfolio health" },
+  { min: 70, label: "Good, with improvement opportunities" },
+  { min: 55, label: "Needs attention" },
+  { min: 40, label: "Requires detailed review" },
+  { min: 0, label: "Comprehensive review recommended" },
+] as const;
+
+export const HEALTH_LIMITS = {
+  /** A SIP counts as running when an instalment went through within this many days of the statement date. */
+  activeSipDays: 45,
+  lapsedSipDays: 120,
+  /** Share of the value in the largest scheme: up to the first is full points, up to the second is part. */
+  schemeShare: [0.4, 0.6],
+  /** Share of the value with the largest fund house. */
+  amcShare: [0.5, 0.75],
+  /** Part of "Diversification and overlap" a statement can support (fund house spread); the rest needs holdings. */
+  amcCoverage: 0.3,
+  /** Below this share of assessed points the score is shown as preliminary, without a band. */
+  bandCoverage: 50,
+  smallSip: 1000,
+  staleDays: 90,
+  /** Overlap between two schemes, in percent of holdings: below the first is low, from the second is high. */
+  overlap: [20, 50],
+} as const;
+
+export type Confidence = "High" | "Medium" | "Low" | "None";
+export type PartStatus = "Assessed" | "Partly assessed" | "Not assessed";
+export type HealthPart = {
+  key: HealthKey;
+  label: string;
+  max: number;
+  /** Points the statement can support; 0 when the part is not assessed. */
+  assessedMax: number;
+  points: number | null;
+  status: PartStatus;
+  confidence: Confidence;
+  reason: string;
+  positives: string[];
+  issues: string[];
+  missing: string[];
+};
+
+const pct = (share: number) => `${Math.round(share * 100)}%`;
+const days = (from: string, to: string) => Math.round((Date.parse(to) - Date.parse(from)) / 86400000);
+const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
+
+export type Plan = "Regular" | "Direct" | "Not stated";
+export const planOf = (name: string): Plan =>
+  /\bdirect\b/i.test(name) ? "Direct" : /\bregular\b/i.test(name) ? "Regular" : "Not stated";
+export const optionOf = (name: string): "Growth" | "IDCW" | "Not stated" =>
+  /idcw|dividend|payout|re-?invest/i.test(name)
+    ? "IDCW"
+    : /growth/i.test(name)
+      ? "Growth"
+      : "Not stated";
+
+const CATEGORIES: readonly [RegExp, string][] = [
+  [/elss|tax sav/i, "ELSS"],
+  [/large\s*(&|and)\s*mid/i, "Large & Mid Cap"],
+  [/small\s*cap/i, "Small Cap"],
+  [/mid\s*cap/i, "Mid Cap"],
+  [/large\s*cap|bluechip/i, "Large Cap"],
+  [/flexi\s*cap/i, "Flexi Cap"],
+  [/multi\s*asset/i, "Multi Asset Allocation"],
+  [/multi\s*cap/i, "Multi Cap"],
+  [/focused/i, "Focused"],
+  [/balanced advantage|dynamic asset/i, "Balanced Advantage"],
+  [/arbitrage/i, "Arbitrage"],
+  [/equity savings/i, "Equity Savings"],
+  [/aggressive hybrid|equity hybrid/i, "Aggressive Hybrid"],
+  [/overnight/i, "Overnight"],
+  [/liquid/i, "Liquid"],
+  [/gold/i, "Gold"],
+  [/silver/i, "Silver"],
+  [/index|nifty|sensex/i, "Index"],
+];
+/** The category wording printed in the scheme's name, or null when the name carries none. */
+export const categoryOf = (name: string): string | null =>
+  CATEGORIES.find(([re]) => re.test(name))?.[1] ?? null;
+
+export type PortfolioFacts = ReturnType<typeof portfolioFacts>;
+
+/** Plain facts read off the statement; every later observation is built from these. */
+export function portfolioFacts(reports: readonly SchemeReport[], today?: string) {
+  const held = reports.filter((r) => r.scheme.value > 0);
+  const total = held.reduce((s, r) => s + r.scheme.value, 0);
+  const asOn = held.map((r) => r.scheme.asOn).filter(Boolean).sort().pop() ?? "";
+  const firstDate =
+    reports.map((r) => r.scheme.txns[0]?.date).filter((d): d is string => !!d).sort()[0] ?? "";
+  const amcKnown = held.length > 0 && held.every((r) => r.scheme.amc);
+  const amcTotals = new Map<string, number>();
+  for (const r of held) amcTotals.set(r.scheme.amc, (amcTotals.get(r.scheme.amc) ?? 0) + r.scheme.value);
+  const kindShare = (k: AssetKind) =>
+    total > 0 ? held.filter((r) => r.kind === k).reduce((s, r) => s + r.scheme.value, 0) / total : 0;
+  const mix = (Object.keys(KIND_LABEL) as AssetKind[])
+    .map((kind) => ({ kind, label: KIND_LABEL[kind], share: kindShare(kind) }))
+    .filter((m) => m.share > 0);
+  const lastSip = held.map((r) => r.lastSip).filter((d): d is string => !!d).sort().pop() ?? null;
+  const activeSips = held
+    .filter((r) => r.lastSip && asOn && days(r.lastSip, asOn) <= HEALTH_LIMITS.activeSipDays)
+    .map((r) => {
+      const paid = r.scheme.txns.filter((t) => t.date === r.lastSip && t.units > 0).pop();
+      return paid?.amount ?? 0;
+    });
+  const known = held.filter((r) => r.costHeld !== null);
+  const sameCategory = new Map<string, number>();
+  for (const r of held) {
+    const c = categoryOf(r.scheme.name);
+    if (c) sameCategory.set(c, (sameCategory.get(c) ?? 0) + 1);
+  }
+  return {
+    schemes: held.length,
+    total,
+    asOn,
+    firstDate,
+    ageDays: today && asOn ? Math.max(0, days(asOn, today)) : null,
+    amcs: amcKnown ? amcTotals.size : null,
+    topAmcShare: amcKnown && total > 0 ? Math.max(...amcTotals.values()) / total : null,
+    topSchemeShare: total > 0 ? Math.max(...held.map((r) => r.scheme.value)) / total : null,
+    mix,
+    lastSip,
+    sipAgeDays: lastSip && asOn ? days(lastSip, asOn) : null,
+    activeSips: activeSips.length,
+    smallSips: activeSips.filter((a) => a > 0 && a <= HEALTH_LIMITS.smallSip).length,
+    missed: held.reduce((s, r) => s + r.missed, 0),
+    repeatedSips: held.reduce((s, r) => s + r.duplicateSips, 0),
+    kycOk: held.length > 0 && held.every((r) => r.scheme.kycOk),
+    costComplete: held.length > 0 && known.length === held.length,
+    knownSchemes: known.length,
+    cost: known.reduce((s, r) => s + (r.costHeld ?? 0), 0),
+    gain: known.reduce((s, r) => s + (r.gain ?? 0), 0),
+    regular: held.filter((r) => planOf(r.scheme.name) === "Regular").length,
+    direct: held.filter((r) => planOf(r.scheme.name) === "Direct").length,
+    /** Category wordings carried by two or more schemes. A name is not a measure of overlap. */
+    sameCategory: [...sameCategory.entries()].filter(([, n]) => n > 1).map(([c]) => c),
+  };
+}
+
+type Draft = {
+  /** Share of the part's weight that the statement can support, 0 to 1. */
+  coverage: number;
+  /** How much of the supported share is earned, 0 to 1. */
+  fraction: number;
+  confidence: Confidence;
+  reason: string;
+  positives?: string[];
+  issues?: string[];
+  missing?: string[];
+};
+const notAssessed = (reason: string, missing: string[], issues: string[] = []): Draft => ({
+  coverage: 0,
+  fraction: 0,
+  confidence: "None",
+  reason,
+  missing,
+  issues,
+});
+const step = (value: number, [full, part]: readonly [number, number], low: number) =>
+  value <= full ? 1 : value <= part ? 0.6 : low;
+
+const ASSESS: Record<HealthKey, (f: PortfolioFacts) => Draft> = {
+  quality: () =>
+    notAssessed(
+      "A statement shows what you hold, not how each fund has done. Published NAV history can add returns and volatility in section 5, but a quality score also needs each fund compared with its benchmark and category, its costs and its manager history. That data is not connected, so fund quality is not scored.",
+      [
+        "Rolling returns against the benchmark and the scheme category",
+        "Risk measures such as standard deviation, Sharpe ratio and maximum drawdown",
+        "Fund manager tenure, strategy and portfolio disclosures",
+      ],
+    ),
+  diversification: (f) => {
+    const missing = ["Stock-level holdings of each scheme, needed to measure overlap between schemes"];
+    const similar = f.sameCategory.length
+      ? [
+          `Two or more schemes carry the same category wording (${f.sameCategory.join(", ")}). Whether they hold the same stocks cannot be told from a statement.`,
+        ]
+      : [];
+    if (f.schemes < 2 || f.topAmcShare === null || f.amcs === null)
+      return notAssessed(
+        f.schemes < 2
+          ? "With one scheme in the statement there is nothing to compare. How diversified that scheme is inside depends on its own holdings."
+          : "The fund house of each scheme could not be read from this statement.",
+        missing,
+        similar,
+      );
+    const spread = `Your money is with ${plural(f.amcs, "fund house")}; the largest holds ${pct(f.topAmcShare)} of the value.`;
+    const wide = f.topAmcShare <= HEALTH_LIMITS.amcShare[0];
+    return {
+      coverage: HEALTH_LIMITS.amcCoverage,
+      fraction: step(f.topAmcShare, HEALTH_LIMITS.amcShare, 0.3),
+      confidence: "Low",
+      reason:
+        "Only the spread across fund houses can be read from a statement. Overlap between schemes needs their stock holdings, so that share of the points is not assessed.",
+      positives: wide ? [spread] : [],
+      issues: [...(wide ? [] : [spread]), ...similar],
+      missing,
+    };
+  },
+  allocation: (f) =>
+    notAssessed(
+      `Your holdings are ${f.mix.map((m) => `${m.label} ${pct(m.share)}`).join(", ") || "not valued in this statement"}, going by scheme names. Whether that mix suits you depends on your goals, time horizon and risk profile, which a statement does not hold.`,
+      ["Your goals, time horizons and risk profile", "Money held outside this statement"],
+    ),
+  risk: () =>
+    notAssessed(
+      "Section 5 can show each scheme's standard deviation and drawdown from published NAVs. Whether that level of risk suits you depends on your risk profile, and a debt scheme is not assumed to be low risk without its credit quality and duration, so this part is not scored.",
+      [
+        "Your risk profile, and the downside capture of each scheme against its benchmark",
+        "Credit quality and duration of debt schemes",
+      ],
+    ),
+  goals: () =>
+    notAssessed(
+      "A statement does not say what each investment is for, so its fit with your goals cannot be judged.",
+      ["The goal, amount and date each investment is meant for"],
+    ),
+  sip: (f) => {
+    if (f.sipAgeDays === null)
+      return notAssessed("No SIP instalment appears in the period this statement covers.", [
+        "SIP instalments, if any, outside the statement period",
+      ]);
+    const recent = f.sipAgeDays <= HEALTH_LIMITS.activeSipDays;
+    const recency = recent ? 3 : f.sipAgeDays <= HEALTH_LIMITS.lapsedSipDays ? 2 : 1;
+    const onTime = f.missed === 0 ? 2 : f.missed <= 2 ? 1 : 0;
+    const last = `The latest SIP instalment is ${plural(f.sipAgeDays, "day")} before the statement date.`;
+    const unpaid = `${plural(f.missed, "instalment")} ${f.missed === 1 ? "was" : "were"} not paid in the last 12 months.`;
+    return {
+      coverage: 1,
+      fraction: (recency + onTime) / 5,
+      confidence: "High",
+      reason: "Read from the SIP instalments listed in the statement.",
+      positives: [
+        ...(recent ? [last] : []),
+        ...(f.missed === 0 ? ["No unpaid instalments in the last 12 months."] : []),
+      ],
+      issues: [...(recent ? [] : [last]), ...(f.missed > 0 ? [unpaid] : [])],
+    };
+  },
+  cost: (f) =>
+    notAssessed(
+      `Expense ratios are not printed in a statement. As a fact, ${plural(f.regular, "scheme")} ${f.regular === 1 ? "is" : "are"} held in the Regular plan and ${f.direct} in the Direct plan.`,
+      ["The expense ratio of the plan you hold in each scheme"],
+    ),
+  concentration: (f) => {
+    if (f.schemes < 2 || f.topSchemeShare === null)
+      return notAssessed(
+        "With one scheme in the statement, concentration depends on what that scheme itself holds.",
+        ["Stock and sector holdings of the scheme"],
+      );
+    const text = `Your largest scheme holds ${pct(f.topSchemeShare)} of the value.`;
+    const even = f.topSchemeShare <= HEALTH_LIMITS.schemeShare[0];
+    return {
+      coverage: 1,
+      fraction: step(f.topSchemeShare, HEALTH_LIMITS.schemeShare, 0.2),
+      confidence: "High",
+      reason: "Read from the value of each scheme in the statement.",
+      positives: even ? [text] : [],
+      issues: even ? [] : [text],
+      missing: ["Stock and sector concentration inside each scheme"],
+    };
+  },
+};
+
+export type Attention = { topic: string; text: string };
+export type Health = {
+  /** Score on the assessed parts, scaled to 100; null when nothing could be assessed. */
+  score: number | null;
+  /** Points out of 100 that the statement could support. */
+  coverage: number;
+  band: string | null;
+  parts: HealthPart[];
+  working: string[];
+  attention: Attention[];
+  sipNote: string | null;
+  facts: PortfolioFacts;
+};
+
+/** The health score with its parts, three things working well and up to five that need attention. */
+export function casHealth(reports: readonly SchemeReport[], today?: string): Health {
+  const facts = portfolioFacts(reports, today);
+  const parts = (Object.keys(HEALTH_WEIGHTS) as HealthKey[]).map((key): HealthPart => {
+    const max = HEALTH_WEIGHTS[key];
+    const d = facts.schemes === 0 ? notAssessed("No holdings were found in this statement.", []) : ASSESS[key](facts);
+    const assessedMax = Math.round(max * d.coverage);
+    return {
+      key,
+      label: HEALTH_LABELS[key],
+      max,
+      assessedMax,
+      points: assessedMax > 0 ? Math.round(d.fraction * assessedMax) : null,
+      status: assessedMax === 0 ? "Not assessed" : assessedMax < max ? "Partly assessed" : "Assessed",
+      confidence: d.confidence,
+      reason: d.reason,
+      positives: d.positives ?? [],
+      issues: d.issues ?? [],
+      missing: d.missing ?? [],
+    };
+  });
+  const coverage = parts.reduce((s, p) => s + p.assessedMax, 0);
+  const earned = parts.reduce((s, p) => s + (p.points ?? 0), 0);
+  const score = coverage > 0 ? Math.round((earned / coverage) * 100) : null;
+  const band =
+    score !== null && coverage >= HEALTH_LIMITS.bandCoverage
+      ? (HEALTH_BANDS.find((b) => score >= b.min)?.label ?? null)
+      : null;
+
+  const working = [
+    ...(facts.kycOk ? ["KYC shows as OK on every folio."] : []),
+    ...parts.flatMap((p) => p.positives),
+    ...(facts.costComplete
+      ? ["The statement covers every purchase of the units you hold, so cost and gain figures are complete."]
+      : []),
+    ...(facts.mix.length > 1
+      ? [`Your holdings cover ${facts.mix.length} asset types (${facts.mix.map((m) => m.label).join(", ")}), going by scheme names.`]
+      : []),
+  ].slice(0, 3);
+
+  const part = (key: HealthKey) => parts.find((p) => p.key === key);
+  const attention: Attention[] = [];
+  const add = (topic: string, text: string | undefined) => {
+    if (text) attention.push({ topic, text });
+  };
+  if (facts.schemes > 0 && !facts.kycOk)
+    add("KYC status", "KYC does not show as OK on every folio. This can hold up future transactions.");
+  for (const text of part("sip")?.issues ?? []) add("SIP details", text);
+  if (facts.repeatedSips > 0) add("SIP details", SIP_NOTE);
+  add("Concentration", part("concentration")?.issues[0]);
+  for (const text of part("diversification")?.issues ?? [])
+    add(/category wording/.test(text) ? "Similar schemes" : "Fund house spread", text);
+  if (facts.ageDays !== null && facts.ageDays > HEALTH_LIMITS.staleDays)
+    add("Statement date", `This statement was valued ${facts.ageDays} days ago. A newer one gives a current picture.`);
+  if (facts.schemes > 0 && !facts.costComplete)
+    add("Cost records", "Some units were bought before this statement begins, so cost and gain figures are incomplete.");
+  if (facts.schemes > 0)
+    add("Fund quality and overlap", "Fund quality, overlap between schemes, costs and risk measures could not be assessed from a statement alone.");
+
+  return {
+    score,
+    coverage,
+    band,
+    parts,
+    working,
+    attention: attention.slice(0, 5),
+    sipNote: facts.repeatedSips > 0 ? SIP_NOTE : null,
+    facts,
+  };
+}
+
+export const QUALITY_LABELS = [
+  "Strong fundamentals",
+  "Satisfactory",
+  "Requires monitoring",
+  "Underperformance to investigate",
+  "Insufficient data",
+] as const;
+export type QualityLabel = (typeof QUALITY_LABELS)[number];
+
+/** What a quality assessment of one fund rests on, and where each measure has to come from. */
+export const QUALITY_MEASURES: readonly { name: string; needs: "nav" | "benchmark" | "rate" | "factsheet" }[] = [
+  { name: "1, 3, 5 and 7-year rolling returns", needs: "nav" },
+  { name: "Standard deviation", needs: "nav" },
+  { name: "Maximum drawdown", needs: "nav" },
+  { name: "Performance against its benchmark", needs: "benchmark" },
+  { name: "Performance against its scheme category", needs: "benchmark" },
+  { name: "Downside capture", needs: "benchmark" },
+  { name: "Sharpe ratio", needs: "rate" },
+  { name: "Sortino ratio", needs: "rate" },
+  { name: "Fund manager tenure and changes", needs: "factsheet" },
+  { name: "Investment strategy consistency", needs: "factsheet" },
+  { name: "Portfolio concentration", needs: "factsheet" },
+  { name: "Sector allocation", needs: "factsheet" },
+  { name: "Market-cap allocation", needs: "factsheet" },
+  { name: "Expense ratio of the plan held", needs: "factsheet" },
+  { name: "Overlap with your other funds", needs: "factsheet" },
+];
+export const MEASURE_NEEDS = {
+  nav: "Needs the fund's published NAV history.",
+  benchmark: "Cannot be assessed: no benchmark or category data source is connected.",
+  rate: "Cannot be assessed: needs a risk-free rate from a published source.",
+  factsheet: "Cannot be assessed: needs the fund's factsheet and portfolio disclosure.",
+} as const;
+
+export type FundAssessment = {
+  id: string;
+  isin: string;
+  name: string;
+  amc: string;
+  category: string | null;
+  plan: Plan;
+  option: ReturnType<typeof optionOf>;
+  share: number;
+  /** First purchase in the statement; null when units were held before it begins. */
+  heldSince: string | null;
+  /** The investor's own yearly return on this scheme from their cash flows; not a measure of fund quality. */
+  ownReturn: number | null;
+  label: QualityLabel;
+  reason: string;
+};
+
+/**
+ * One entry for each scheme already held. Without fund data every scheme is "Insufficient data":
+ * a label is never worked out from the investor's own return or from a short period.
+ */
+export function fundQuality(reports: readonly SchemeReport[]): FundAssessment[] {
+  const held = reports.filter((r) => r.scheme.value > 0);
+  const total = held.reduce((s, r) => s + r.scheme.value, 0);
+  return held.map((r) => ({
+    id: `${r.scheme.folio}|${r.scheme.isin}`,
+    isin: r.scheme.isin,
+    name: r.scheme.name,
+    amc: r.scheme.amc,
+    category: categoryOf(r.scheme.name),
+    plan: planOf(r.scheme.name),
+    option: optionOf(r.scheme.name),
+    share: total > 0 ? r.scheme.value / total : 0,
+    heldSince: r.scheme.openingUnits > 0 ? null : (r.scheme.txns.find((t) => t.units > 0)?.date ?? null),
+    ownReturn: r.xirr,
+    label: "Insufficient data",
+    reason: "A label needs the fund compared with its benchmark and scheme category over several years, together with its costs and portfolio. That data is not connected, so no label is given.",
+  }));
+}
+
+export type FundHolding = { name: string; weight: number };
+export type FundDisclosure = { asOn: string; holdings: readonly FundHolding[] };
+export type OverlapClass = "LOW OVERLAP" | "MODERATE OVERLAP" | "HIGH OVERLAP";
+export const OVERLAP_TEXT: Record<OverlapClass, string> = {
+  "LOW OVERLAP": "Distinct investment exposure.",
+  "MODERATE OVERLAP": "Some common holdings, but potentially different investment approaches.",
+  "HIGH OVERLAP": "Substantial similarity requiring review.",
+};
+
+/** Overlap of two disclosed portfolios: the weight they hold in common, in percent. */
+export function overlapPct(a: readonly FundHolding[], b: readonly FundHolding[]): number {
+  const other = new Map(b.map((h) => [h.name.trim().toLowerCase(), h.weight]));
+  return a.reduce((s, h) => s + Math.min(h.weight, other.get(h.name.trim().toLowerCase()) ?? 0), 0);
+}
+export const overlapClass = (percent: number): OverlapClass =>
+  percent < HEALTH_LIMITS.overlap[0]
+    ? "LOW OVERLAP"
+    : percent < HEALTH_LIMITS.overlap[1]
+      ? "MODERATE OVERLAP"
+      : "HIGH OVERLAP";
+
+export type OverlapPair = {
+  a: string;
+  b: string;
+} & (
+  | { status: "incomplete" }
+  | { status: "done"; percent: number; cls: OverlapClass; common: number; shared: string[]; asOn: string }
+);
+
+/**
+ * Every pair of equity and hybrid schemes held. A pair is measured only from disclosed holdings of both
+ * schemes (keyed by ISIN); otherwise it is "incomplete". Names and categories are never used to measure overlap.
+ */
+export function overlapMatrix(
+  reports: readonly SchemeReport[],
+  disclosures: ReadonlyMap<string, FundDisclosure> = new Map(),
+): OverlapPair[] {
+  const held = reports.filter((r) => r.scheme.value > 0 && (r.kind === "equity" || r.kind === "hybrid"));
+  const pairs: OverlapPair[] = [];
+  held.forEach((x, i) => {
+    for (const y of held.slice(i + 1)) {
+      const dx = disclosures.get(x.scheme.isin);
+      const dy = disclosures.get(y.scheme.isin);
+      const names = { a: x.scheme.name, b: y.scheme.name };
+      if (!dx || !dy) {
+        pairs.push({ ...names, status: "incomplete" });
+        continue;
+      }
+      const percent = overlapPct(dx.holdings, dy.holdings);
+      const inY = new Set(dy.holdings.map((h) => h.name.trim().toLowerCase()));
+      const shared = [...dx.holdings]
+        .filter((h) => inY.has(h.name.trim().toLowerCase()))
+        .sort((p, q) => q.weight - p.weight);
+      pairs.push({
+        ...names,
+        status: "done",
+        percent,
+        cls: overlapClass(percent),
+        common: shared.length,
+        shared: shared.slice(0, 5).map((h) => h.name),
+        asOn: dx.asOn < dy.asOn ? dx.asOn : dy.asOn,
+      });
+    }
+  });
+  return pairs;
+}
+
+/** The line sent with a review request: the score and topic names only, never statement data. */
+export const REVIEW_MESSAGE = /^Portfolio (checkup score: \d{1,3} \/ 100|review requested)\. Topics to discuss: [A-Za-z ,]{1,300}\.$/;
+export function reviewMessage(score: number | null, topics: readonly string[]): string {
+  const head = score === null ? "Portfolio review requested" : `Portfolio checkup score: ${score} / 100`;
+  return `${head}. Topics to discuss: ${[...new Set(topics)].join(", ") || "none"}.`;
+}

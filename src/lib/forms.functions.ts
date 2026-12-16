@@ -5,6 +5,7 @@ import {
   feedbackSchema,
   investSchema,
   leadSchema,
+  reviewSchema,
   ticketSchema,
 } from "./form-schemas";
 import {
@@ -19,6 +20,10 @@ import {
 
 export const submitLead = createServerFn({ method: "POST" })
   .inputValidator((d) => leadSchema.parse(d))
+  .handler(async ({ data }) => saveLead(data));
+
+export const submitReview = createServerFn({ method: "POST" })
+  .inputValidator((d) => reviewSchema.parse(d))
   .handler(async ({ data }) => saveLead(data));
 
 export const submitInvest = createServerFn({ method: "POST" })

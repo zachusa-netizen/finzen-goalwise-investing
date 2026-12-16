@@ -1,13 +1,12 @@
 import { useMemo, useState, type ReactNode } from "react";
 import { FileUp, Printer } from "lucide-react";
+import { HealthCheck, signed } from "@/components/portal/HealthCheck";
 import { Card, Note } from "@/components/site/Bits";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import {
   analyseScheme,
-  casOpportunities,
-  casScore,
   gainsByFy,
   guessKind,
   KIND_LABEL,
@@ -15,6 +14,7 @@ import {
   type AssetKind,
   type CasScheme,
 } from "@/lib/cas";
+import { casHealth } from "@/lib/cas-health";
 import { PdfPasswordError, readPdfLines } from "@/lib/cas-pdf";
 import { inr } from "@/lib/finance";
 import { TAX } from "@/lib/tax-config";
@@ -22,16 +22,6 @@ import { TAX } from "@/lib/tax-config";
 const KINDS = Object.keys(KIND_LABEL) as AssetKind[];
 const keyOf = (s: CasScheme) => `${s.folio}|${s.isin}`;
 const units = (n: number) => n.toLocaleString("en-IN", { maximumFractionDigits: 3 });
-const signed = (n: number) => (n < 0 ? `-${inr(-n)}` : inr(n));
-const day = (iso: string) =>
-  iso
-    ? new Date(`${iso}T00:00:00`).toLocaleDateString("en-IN", {
-        day: "2-digit",
-        month: "short",
-        year: "numeric",
-      })
-    : "";
-
 const th = "px-3 py-2 text-left font-semibold";
 const td = "px-3 py-2 align-top tabular-nums";
 
@@ -55,7 +45,7 @@ function Table({ head, children }: { head: string[]; children: ReactNode }) {
 }
 
 /**
- * Reads a mutual fund statement on the visitor's device and shows a checkup score and, when `full`,
+ * Reads a mutual fund statement on the visitor's device and shows the Portfolio Health Check and, when `full`,
  * holdings, capital-gains and tax reports. Nothing from the statement is uploaded or saved.
  */
 export function CasReports({
@@ -63,8 +53,8 @@ export function CasReports({
   after,
 }: {
   full: boolean;
-  /** Receives the score and the names of the topics to discuss; never any statement data. */
-  after?: (score: number, topics: string[]) => ReactNode;
+  /** Receives the score (null when nothing could be assessed) and topic names; never any statement data. */
+  after?: (score: number | null, topics: string[]) => ReactNode;
 }) {
   const [schemes, setSchemes] = useState<CasScheme[] | null>(null);
   const [kinds, setKinds] = useState<Record<string, AssetKind>>({});
@@ -103,31 +93,17 @@ export function CasReports({
     () => (schemes ?? []).map((s) => analyseScheme(s, kinds[keyOf(s)] ?? guessKind(s.name))),
     [schemes, kinds],
   );
-  const score = useMemo(() => casScore(reports), [reports]);
-  const topics = useMemo(() => casOpportunities(score.parts, score.sipNote), [score]);
+  const health = useMemo(
+    () => casHealth(reports, new Date().toISOString().slice(0, 10)),
+    [reports],
+  );
   const fy = useMemo(() => gainsByFy(reports), [reports]);
 
-  const total = reports.reduce((s, r) => s + r.scheme.value, 0);
-  const known = reports.filter((r) => r.costHeld !== null);
-  const knownCost = known.reduce((s, r) => s + (r.costHeld ?? 0), 0);
-  const knownGain = known.reduce((s, r) => s + (r.gain ?? 0), 0);
-  const partial = known.length < reports.length;
-  const asOn = reports.map((r) => r.scheme.asOn).sort().pop() ?? "";
-  const mix = KINDS.map((k) => ({
-    k,
-    value: reports.filter((r) => r.kind === k).reduce((s, r) => s + r.scheme.value, 0),
-  })).filter((m) => m.value > 0);
+  const partial = reports.some((r) => r.costHeld === null);
   const elss: Record<string, number> = {};
   for (const r of reports)
     for (const [y, amt] of Object.entries(r.elssByFy)) elss[y] = (elss[y] ?? 0) + amt;
   const lockedElss = reports.filter((r) => r.lockedUnits > 0.0005);
-  const verdict =
-    score.score >= 80
-      ? "In good shape"
-      : score.score >= 60
-        ? "A few things to look at"
-        : "Worth a closer look";
-
   return (
     <div className="space-y-6">
       <Card className="no-print">
@@ -218,140 +194,16 @@ export function CasReports({
         )}
         <p className="mt-4 text-xs text-muted-foreground">
           Your statement is read on your own device. It is not uploaded to Finzen and is not kept;
-          PAN, address and contact details in it are ignored. Never share OTP, PIN or bank
-          passwords.
+          PAN, address and contact details in it are ignored. Published fund data is fetched only
+          if you ask for it, using scheme codes alone. Never share OTP, PIN or bank passwords.
         </p>
       </Card>
 
       {schemes && (
         <>
-          <div className="grid gap-6 lg:grid-cols-3">
-            <Card className="bg-ink text-lime">
-              <p className="text-sm font-semibold uppercase tracking-wider">
-                Portfolio checkup score
-              </p>
-              <p className="mt-3 font-display text-6xl font-bold tabular-nums">
-                {score.score}
-                <span className="text-2xl font-semibold text-lime/70"> / 100</span>
-              </p>
-              <p className="mt-2 text-lg font-semibold">{verdict}</p>
-              <p className="mt-3 text-xs text-lime/80">
-                An observation for discussion, not a rating or investment advice. It looks at the
-                shape and upkeep of your holdings, not at the quality or future returns of any
-                scheme.
-              </p>
-            </Card>
-            <Card className="lg:col-span-2">
-              <h2 className="text-lg font-bold">What makes up the score</h2>
-              <ul className="mt-4 space-y-3">
-                {score.parts.map((p) => (
-                  <li key={p.key}>
-                    <div className="flex justify-between gap-3 text-sm font-medium">
-                      <span>{p.label}</span>
-                      <span className="tabular-nums">
-                        {p.points} / {p.max}
-                      </span>
-                    </div>
-                    <div className="mt-1 h-2 rounded-full bg-muted" aria-hidden>
-                      <div
-                        className="h-2 rounded-full bg-lime"
-                        style={{ width: `${(p.points / p.max) * 100}%` }}
-                      />
-                    </div>
-                    <p className="mt-1 text-xs text-muted-foreground">{p.tip}</p>
-                  </li>
-                ))}
-              </ul>
-              {score.sipNote && (
-                <p
-                  data-testid="sip-note"
-                  className="mt-4 rounded-md border border-border bg-muted/50 p-3 text-xs text-muted-foreground"
-                >
-                  <span className="font-semibold text-foreground">Please confirm (not scored): </span>
-                  {score.sipNote}
-                </p>
-              )}
-            </Card>
-          </div>
+          <HealthCheck reports={reports} health={health} />
 
-          <Card>
-            <h2 className="text-lg font-bold">Worth talking through</h2>
-            {topics.length === 0 ? (
-              <p className="mt-2 text-sm text-muted-foreground">
-                Nothing in this statement stands out as a topic to discuss.
-              </p>
-            ) : (
-              <ul className="mt-4 grid gap-4 sm:grid-cols-2">
-                {topics.map((o) => (
-                  <li key={o.tag} className="border-l-4 border-lime pl-3">
-                    <p className="font-semibold">{o.title}</p>
-                    <p className="mt-1 text-sm text-muted-foreground">{o.tip}</p>
-                  </li>
-                ))}
-              </ul>
-            )}
-            <p className="mt-4 text-xs text-muted-foreground">
-              These are observations from the statement, to talk through with your distributor.
-              They are not investment advice.
-            </p>
-          </Card>
-
-          <div className="grid gap-4 sm:grid-cols-3">
-            <Card>
-              <p className="text-sm text-muted-foreground">Value on {day(asOn)}</p>
-              <p className="mt-1 text-2xl font-bold tabular-nums">{inr(total)}</p>
-              <p className="mt-1 text-xs text-muted-foreground">
-                {reports.length} scheme{reports.length === 1 ? "" : "s"}
-              </p>
-            </Card>
-            <Card>
-              <p className="text-sm text-muted-foreground">Cost of units held</p>
-              <p className="mt-1 text-2xl font-bold tabular-nums">{inr(knownCost)}</p>
-              <p className="mt-1 text-xs text-muted-foreground">
-                {partial
-                  ? `For ${known.length} of ${reports.length} schemes; the rest began before this statement.`
-                  : "All schemes"}
-              </p>
-            </Card>
-            <Card>
-              <p className="text-sm text-muted-foreground">Gain so far on those units</p>
-              <p className="mt-1 text-2xl font-bold tabular-nums">{signed(knownGain)}</p>
-              <p className="mt-1 text-xs text-muted-foreground">
-                Past performance may or may not be sustained in future.
-              </p>
-            </Card>
-          </div>
-
-          <Card>
-            <h2 className="text-lg font-bold">Where the money is</h2>
-            <ul className="mt-4 space-y-3">
-              {mix.map((m) => (
-                <li key={m.k}>
-                  <div className="flex justify-between gap-3 text-sm">
-                    <span className="font-medium">{KIND_LABEL[m.k]}</span>
-                    <span className="tabular-nums">
-                      {inr(m.value)} ({total > 0 ? Math.round((m.value / total) * 100) : 0}%)
-                    </span>
-                  </div>
-                  <div className="mt-1 h-2 rounded-full bg-muted" aria-hidden>
-                    <div
-                      className="h-2 rounded-full bg-ink dark:bg-lime"
-                      style={{ width: `${total > 0 ? (m.value / total) * 100 : 0}%` }}
-                    />
-                  </div>
-                </li>
-              ))}
-            </ul>
-            <p className="mt-3 text-xs text-muted-foreground">
-              Asset types are estimated from scheme names
-              {full ? "; you can correct them in the holdings table below." : "."}
-            </p>
-          </Card>
-
-          {after?.(
-            score.score,
-            topics.map((o) => o.title),
-          )}
+          {after?.(health.score, [...new Set(health.attention.map((x) => x.topic))])}
 
           {full && (
             <>

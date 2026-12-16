@@ -13,6 +13,9 @@
 - [x] Investor personality quiz
 - [x] Investor portal: Google/email sign-in, saved profile, goals, net-worth dashboard, investors list in admin
 - [x] Invest module: mutual fund SIP/lumpsum request then official platform; FD and Pre-IPO enquiries with risk notices
-- [x] Portfolio health score page and portfolio, capital-gains and tax reports from an uploaded statement (read on the device, not kept)
+- [x] Portfolio score page and portfolio, capital-gains and tax reports from an uploaded statement (read on the device, not kept)
 - [ ] Statement reader checked only against the owner's MF Central sample; CAMS/KFintech layouts need a sample each
 - [x] WhatsApp Channel link in footer and contact page
+- [x] Portfolio Health Check on /portfolio-score: 8-part score, snapshot, working well / needs attention, fund quality, diversification check, review request form
+- [x] Fund rolling returns, standard deviation and drawdown from public NAV history, fetched on the visitor's click
+- [ ] Not assessed until a data source is chosen: benchmark and category comparison, Sharpe/Sortino (needs a published risk-free rate), costs, manager, sector/market-cap and stock overlap (84 of 100 score points)
