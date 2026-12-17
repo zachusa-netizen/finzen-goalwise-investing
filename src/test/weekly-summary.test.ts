@@ -41,7 +41,7 @@ describe("weekly summary digest", () => {
         }),
         row({
           message:
-            "Portfolio checkup: 3 of 5 assessed points, coverage 5%, preliminary score 60 / 100. Topics to discuss: Money for emergencies.",
+            "Portfolio checkup: 3 of 5 assessed points, coverage 5%, preliminary score 60 / 100. Topics to discuss: Money for emergencies. Educational updates: yes.",
         }),
         row({ message: "Portfolio checkup score: 100 / 100. Topics to discuss: none." }),
       ],

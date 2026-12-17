@@ -2,6 +2,7 @@ import { useMutation } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { Check, CircleAlert, Info } from "lucide-react";
 import { useMemo } from "react";
+import { ExecutiveSummary, Explain } from "@/components/portal/ExecutiveSummary";
 import { Card } from "@/components/site/Bits";
 import { Button } from "@/components/ui/button";
 import type { SchemeReport } from "@/lib/cas";
@@ -18,6 +19,7 @@ import {
   verifyPlan,
   type Health,
 } from "@/lib/cas-health";
+import { EXPLAIN, type NavLookup } from "@/lib/cas-summary";
 import { getFundMeasures } from "@/lib/fund-data.functions";
 import { inr } from "@/lib/finance";
 
@@ -55,7 +57,18 @@ function Fact({ label, value, sub }: { label: string; value: string; sub?: strin
 const badge = "rounded-full border border-border px-2 py-0.5 text-xs font-medium";
 
 /** Sections 1 to 6 of the Portfolio Health Check, built from the statement already read on this device. */
-export function HealthCheck({ reports, health }: { reports: SchemeReport[]; health: Health }) {
+export function HealthCheck({
+  reports,
+  health,
+  today,
+  onNav,
+}: {
+  reports: SchemeReport[];
+  health: Health;
+  today: string;
+  /** Told when published fund measures arrive, so the report file can print the same ones. */
+  onNav?: (nav: NavLookup) => void;
+}) {
   const f = health.facts;
   const funds = useMemo(() => fundQuality(reports), [reports]);
   const pairs = useMemo(() => overlapMatrix(reports), [reports]);
@@ -77,6 +90,9 @@ export function HealthCheck({ reports, health }: { reports: SchemeReport[]; heal
   const load = useServerFn(getFundMeasures);
   const nav = useMutation({
     mutationFn: () => load({ data: { isins: [...new Set(funds.map((x) => x.isin))].slice(0, 25) } }),
+    onSuccess: (d) => {
+      if (d.ok) onNav?.({ source: d.source, funds: d.funds });
+    },
   });
   const navData = nav.data?.ok ? nav.data : null;
   const navError = nav.isError
@@ -87,6 +103,7 @@ export function HealthCheck({ reports, health }: { reports: SchemeReport[]; heal
 
   return (
     <div className="space-y-8">
+      <ExecutiveSummary health={health} today={today} />
       <section aria-labelledby="hc-snapshot" className="space-y-4">
         <div id="hc-snapshot">
           <Heading n={1}>Portfolio snapshot</Heading>
@@ -236,6 +253,7 @@ export function HealthCheck({ reports, health }: { reports: SchemeReport[]; heal
                       `${p.assessedMax} of ${p.max} points could be assessed. `}
                     {p.reason}
                   </p>
+                  <Explain text={EXPLAIN[p.key]} className="mt-2" />
                   <ul className="mt-2 space-y-1 text-sm">
                     {p.positives.map((t) => (
                       <li key={t} className="flex gap-2">
@@ -478,6 +496,14 @@ export function HealthCheck({ reports, health }: { reports: SchemeReport[]; heal
                         rates over every period of that length in the history. Past performance may
                         or may not be sustained in future.
                       </p>
+                      <details className="mt-2">
+                        <summary className="cursor-pointer font-medium underline-offset-2 hover:underline">
+                          What these measures mean
+                        </summary>
+                        <p className="mt-1 text-muted-foreground">{EXPLAIN.rolling.means}</p>
+                        <p className="mt-1 text-muted-foreground">{EXPLAIN.volatility.means}</p>
+                        <p className="mt-1 text-muted-foreground">{EXPLAIN.drawdown.means}</p>
+                      </details>
                     </div>
                   )}
                   {m && !m.measures && m.note && (
@@ -548,6 +574,7 @@ export function HealthCheck({ reports, health }: { reports: SchemeReport[]; heal
                   <p>{m.value}</p>
                   {m.threshold && <p className="mt-1 text-muted-foreground">Threshold used: {m.threshold}</p>}
                   <p className="mt-1 text-xs text-muted-foreground">{m.note}</p>
+                  <Explain text={EXPLAIN[m.key]} className="mt-2" />
                 </div>
               </li>
             ))}

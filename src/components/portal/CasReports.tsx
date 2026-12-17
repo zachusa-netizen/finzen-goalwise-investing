@@ -1,4 +1,4 @@
-import { useMemo, useState, type ReactNode } from "react";
+import { useCallback, useMemo, useState, type ReactNode } from "react";
 import { FileUp, Printer } from "lucide-react";
 import { HealthCheck, signed } from "@/components/portal/HealthCheck";
 import { Card, Note } from "@/components/site/Bits";
@@ -15,10 +15,14 @@ import {
   type CasScheme,
 } from "@/lib/cas";
 import { casHealth, type Health } from "@/lib/cas-health";
+import { buildReportDoc, type NavLookup } from "@/lib/cas-summary";
 import { PdfPasswordError, readPdfLines } from "@/lib/cas-pdf";
 import { statementProblem } from "@/lib/cas-support";
+import { deliverFile } from "@/lib/download";
 import { inr } from "@/lib/finance";
+import { arnLine } from "@/lib/site";
 import { TAX } from "@/lib/tax-config";
+import { useSite } from "@/lib/use-site";
 
 const KINDS = Object.keys(KIND_LABEL) as AssetKind[];
 const keyOf = (s: CasScheme) => `${s.folio}|${s.isin}`;
@@ -54,9 +58,15 @@ export function CasReports({
   after,
 }: {
   full: boolean;
-  /** Receives the score (null when nothing could be assessed) and topic names; never any statement data. */
-  after?: (health: Health, topics: string[]) => ReactNode;
+  /**
+   * Receives the score (null when nothing could be assessed), topic names and a way to save the report file,
+   * which is made on this device with the name given; never any statement data.
+   */
+  after?: (health: Health, topics: string[], saveReport: (investor: string) => Promise<void>) => ReactNode;
 }) {
+  const { compliance, contact } = useSite();
+  const [today] = useState(() => new Date().toISOString().slice(0, 10));
+  const [nav, setNav] = useState<NavLookup | null>(null);
   const [schemes, setSchemes] = useState<CasScheme[] | null>(null);
   const [kinds, setKinds] = useState<Record<string, AssetKind>>({});
   const [file, setFile] = useState<File | null>(null);
@@ -70,6 +80,7 @@ export function CasReports({
     setError("");
     // Figures from an earlier file never stay on screen beside a message about a new one.
     setSchemes(null);
+    setNav(null);
     try {
       const found = parseCas(await readPdfLines(f, pw));
       const problem = statementProblem(found);
@@ -97,9 +108,23 @@ export function CasReports({
     () => (schemes ?? []).map((s) => analyseScheme(s, kinds[keyOf(s)] ?? guessKind(s.name))),
     [schemes, kinds],
   );
-  const health = useMemo(
-    () => casHealth(reports, new Date().toISOString().slice(0, 10)),
-    [reports],
+  const health = useMemo(() => casHealth(reports, today), [reports, today]);
+  // The report file prints what is on screen. It is built here and handed straight to the visitor.
+  const saveReport = useCallback(
+    async (investor: string) => {
+      const { portfolioPdf } = await import("@/lib/portfolio-pdf");
+      const doc = buildReportDoc({
+        health,
+        reports,
+        nav,
+        investor,
+        today,
+        registration: arnLine(compliance),
+        contact: `${contact.phone} | ${contact.email}`,
+      });
+      await deliverFile(await portfolioPdf(doc), `finzen-portfolio-health-check-${today}.pdf`);
+    },
+    [health, reports, nav, today, compliance, contact],
   );
   const fy = useMemo(() => gainsByFy(reports), [reports]);
 
@@ -210,9 +235,9 @@ export function CasReports({
 
       {schemes && (
         <>
-          <HealthCheck reports={reports} health={health} />
+          <HealthCheck reports={reports} health={health} today={today} onNav={setNav} />
 
-          {after?.(health, [...new Set(health.attention.map((x) => x.topic))])}
+          {after?.(health, [...new Set(health.attention.map((x) => x.topic))], saveReport)}
 
           {full && (
             <>

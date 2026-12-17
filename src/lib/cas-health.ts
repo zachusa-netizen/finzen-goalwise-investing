@@ -202,10 +202,11 @@ export function portfolioFacts(reports: readonly SchemeReport[], today?: string)
       return paid?.amount ?? 0;
     });
   const known = held.filter((r) => r.costHeld !== null);
-  const sameCategory = new Map<string, number>();
+  // A scheme held in two folios is one scheme here too, so it is never reported as two of a category.
+  const sameCategory = new Map<string, Set<string>>();
   for (const r of held) {
     const c = categoryOf(r.scheme.name);
-    if (c) sameCategory.set(c, (sameCategory.get(c) ?? 0) + 1);
+    if (c) sameCategory.set(c, (sameCategory.get(c) ?? new Set()).add(r.scheme.isin || r.scheme.name));
   }
   return {
     /** Distinct schemes; `holdings` counts a scheme once for each folio it sits in. */
@@ -243,7 +244,7 @@ export function portfolioFacts(reports: readonly SchemeReport[], today?: string)
     direct: plans.filter((p) => p === "Direct").length,
     planNotStated: plans.filter((p) => p === "Not stated").length,
     /** Category wordings carried by two or more schemes. A name is not a measure of overlap. */
-    sameCategory: [...sameCategory.entries()].filter(([, n]) => n > 1).map(([c]) => c),
+    sameCategory: [...sameCategory.entries()].filter(([, ids]) => ids.size > 1).map(([c]) => c),
   };
 }
 
@@ -693,11 +694,16 @@ export function diversificationMeasures(f: PortfolioFacts, pairs: readonly Overl
 
 /** The line sent with a review request: points earned, coverage and topic names only; never statement data. */
 export const REVIEW_MESSAGE =
-  /^Portfolio (checkup: \d{1,3} of \d{1,3} assessed points, coverage \d{1,3}%, (preliminary )?score \d{1,3} \/ 100|review requested)\. Topics to discuss: [A-Za-z ,]{1,300}\.$/;
-export function reviewMessage(h: Pick<Health, "score" | "earned" | "coverage">, topics: readonly string[]): string {
+  /^Portfolio (checkup: \d{1,3} of \d{1,3} assessed points, coverage \d{1,3}%, (preliminary )?score \d{1,3} \/ 100|review requested)\. Topics to discuss: [A-Za-z ,]{1,300}\.( Educational updates: yes\.)?$/;
+/** `updates` is the separate, optional agreement to receive educational updates. */
+export function reviewMessage(
+  h: Pick<Health, "score" | "earned" | "coverage">,
+  topics: readonly string[],
+  updates = false,
+): string {
   const head =
     h.score === null
       ? "Portfolio review requested"
       : `Portfolio checkup: ${h.earned} of ${h.coverage} assessed points, coverage ${h.coverage}%, ${h.coverage < HEALTH_LIMITS.bandCoverage ? "preliminary " : ""}score ${h.score} / 100`;
-  return `${head}. Topics to discuss: ${[...new Set(topics)].join(", ") || "none"}.`;
+  return `${head}. Topics to discuss: ${[...new Set(topics)].join(", ") || "none"}.${updates ? " Educational updates: yes." : ""}`;
 }
